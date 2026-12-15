@@ -41,22 +41,20 @@ const AudioEngine = (() => {
     if (!selectedVoice) loadBestLatinFemaleVoice();
     const synth = window.speechSynthesis;
     if (synth.paused) synth.resume();
-    if (synth.speaking || synth.pending) synth.cancel();
+    synth.cancel();
 
-    setTimeout(() => {
-      const u = new SpeechSynthesisUtterance(text);
-      window._techrepUtterance = u;
-      if (selectedVoice) {
-        u.voice = selectedVoice;
-        u.lang = selectedVoice.lang;
-      } else {
-        u.lang = 'es-ES';
-      }
-      u.rate = 0.95;
-      u.pitch = 1.1;
-      u.volume = 1.0;
-      synth.speak(u);
-    }, 40);
+    const u = new SpeechSynthesisUtterance(String(text));
+    window._techrepUtterance = u;
+    if (selectedVoice) {
+      u.voice = selectedVoice;
+      u.lang = selectedVoice.lang;
+    } else {
+      u.lang = 'es-ES';
+    }
+    u.rate = 0.95;
+    u.pitch = 1.08;
+    u.volume = 1.0;
+    synth.speak(u);
   }
 
   function playNote(index = 0) {
