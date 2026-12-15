@@ -619,6 +619,268 @@ const App = (() => {
         choices: makeNumericChoices(ans, 2, n).map(String),
         teachText: g + ' veces ' + n + ' (' + g + ' × ' + n + ') = ' + ans + '.'
       };
+        function buildArithmeticOrWord(skill, dept) {
+    const gt = skill.gameType;
+    const obj = dept.objectName;
+    const cuantos = cuantosWord(obj);
+
+    if (gt === 'word_problem') {
+      const a = randInt(4, 15);
+      const b = randInt(2, 9);
+      const isAdd = Math.random() > 0.4;
+      const ans = isAdd ? a + b : a - b;
+      return {
+        type: 'choice',
+        prompt: isAdd
+          ? dept.guide + ' compró ' + a + ' ' + obj + ' en la feria y luego le regalaron ' + b + '. ¿' + cuantos + ' tiene ahora?'
+          : dept.guide + ' tenía ' + a + ' ' + obj + ' y compartió ' + b + ' con sus amigos. ¿' + cuantos + ' le quedan?',
+        visual: '<div style="font-size:2.2rem;">' + dept.emoji + ' ' + dept.objectIcon + '</div>',
+        answer: String(ans),
+        choices: makeNumericChoices(ans, 1, 1).map(String),
+        teachText: (isAdd ? a + ' + ' + b : a + ' - ' + b) + ' = ' + ans + '.'
+      };
+    }
+
+    if (gt === 'mult_2digit') {
+      const a = randInt(12, 34);
+      const b = randInt(2, 5);
+      const ans = a * b;
+      return {
+        type: 'choice',
+        prompt: 'Calcula la multiplicación: ' + a + ' × ' + b,
+        visual: '<div style="font-size:2.3rem;font-weight:900;">' + a + ' × ' + b + ' = ?</div>',
+        answer: String(ans),
+        choices: makeNumericChoices(ans, 10, b).map(String),
+        teachText: a + ' × ' + b + ' = ' + ans + '.'
+      };
+    }
+
+    if (skill.op === '×') {
+      const tableSet = skill.tables === '2_5_10' ? new Array(2, 5, 10) : (skill.tables === '3_4_6' ? new Array(3, 4, 6) : new Array(7, 8, 9));
+      const a = tableSet[randInt(0, tableSet.length - 1)];
+      const b = randInt(2, 10);
+      const ans = a * b;
+      return {
+        type: 'choice',
+        prompt: '¿Cuánto es ' + a + ' × ' + b + '?',
+        visual: '<div style="font-size:2.4rem;font-weight:900;">' + a + ' × ' + b + ' = ?</div>',
+        answer: String(ans),
+        choices: makeNumericChoices(ans, 2, a).map(String),
+        teachText: a + ' × ' + b + ' = ' + ans + '.'
+      };
+    }
+
+    const op = skill.op === '-' ? '-' : '+';
+    const max = skill.max || 20;
+    let a = randInt(Math.max(2, Math.floor(max * 0.2)), Math.max(5, Math.floor(max * 0.6)));
+    let b = randInt(1, Math.max(3, Math.floor(max * 0.35)));
+    if (op === '-' && b > a) { const tmp = a; a = b; b = tmp; }
+    const ans = op === '+' ? a + b : a - b;
+    return {
+      type: 'choice',
+      prompt: 'Resuelve la operación: ' + a + ' ' + op + ' ' + b,
+      visual: '<div style="font-size:2.4rem;font-weight:900;">' + a + ' ' + op + ' ' + b + ' = ?</div>',
+      answer: String(ans),
+      choices: makeNumericChoices(ans, 0, max >= 100 ? 10 : 1).map(String),
+      teachText: a + ' ' + op + ' ' + b + ' = ' + ans + '.'
+    };
+  }
+
+  function startSkillSession(skill) {
+    const dept = TECHREP_DATA.departments.find((d) => d.id === state.deptId) || TECHREP_DATA.departments[0];
+    currentGame = {
+      skill,
+      stepIndex: 0,
+      totalSteps: 5,
+      items: buildSessionItems(skill, dept),
+      startTime: Date.now(),
+      touchCounted: 0
+    };
+    const avatar = document.getElementById('stage-guide-avatar');
+    const code = document.getElementById('stage-skill-code');
+    if (avatar) avatar.textContent = dept.emoji;
+    if (code) code.textContent = skill.id + ' · ' + skill.title;
+    switchView('view-game');
+    renderCurrentStep();
+  }
+
+  function renderCurrentStep() {
+    const item = currentGame.items[currentGame.stepIndex];
+    if (!item) return finishSkillSession();
+
+    const fill = document.getElementById('game-progress-fill');
+    if (fill) fill.style.width = Math.round((currentGame.stepIndex / currentGame.totalSteps) * 100) + '%';
+
+    const promptEl = document.getElementById('stage-question-text');
+    if (promptEl) promptEl.textContent = item.prompt;
+
+    const fbBanner = document.getElementById('feedback-banner');
+    if (fbBanner) fbBanner.classList.add('hidden');
+
+    const area = document.getElementById('interactive-board');
+    if (!area) return;
+    area.innerHTML = '';
+
+    if (item.type === 'compare_baskets') {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:12px;';
+      (new Array('left', 'right')).forEach((side) => {
+        const count = side === 'left' ? item.leftCount : item.rightCount;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'choice-btn';
+        btn.style.cssText = 'min-width:140px;min-height:110px;font-size:1.7rem;padding:14px;';
+        btn.innerHTML = item.icon.repeat(count);
+        btn.onclick = () => checkAnswer(side === item.correctSide, item.teachText);
+        wrap.appendChild(btn);
+      });
+      area.appendChild(wrap);
+    } else if (item.type === 'touch_count') {
+      currentGame.touchCounted = 0;
+      const counter = document.createElement('div');
+      counter.style.cssText = 'font-size:2rem;font-weight:900;margin-bottom:10px;color:#0284c7;';
+      counter.textContent = '0 / ' + item.targetCount;
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:12px;justify-content:center;flex-wrap:wrap;';
+      for (let k = 0; k < item.targetCount; k++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'choice-btn';
+        b.style.cssText = 'font-size:2.2rem;padding:12px 16px;';
+        b.textContent = item.icon;
+        b.onclick = () => {
+          if (b.dataset.done) return;
+          b.dataset.done = '1';
+          b.style.opacity = '0.35';
+          currentGame.touchCounted += 1;
+          counter.textContent = currentGame.touchCounted + ' / ' + item.targetCount;
+          safeSpeak(String(currentGame.touchCounted));
+          if (currentGame.touchCounted >= item.targetCount) {
+            setTimeout(() => checkAnswer(true, ''), 400);
+          }
+        };
+        row.appendChild(b);
+      }
+      area.appendChild(counter);
+      area.appendChild(row);
+    } else {
+      if (item.visual) {
+        const vis = document.createElement('div');
+        vis.style.cssText = 'margin:12px 0;';
+        vis.innerHTML = item.visual;
+        area.appendChild(vis);
+      }
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px;';
+      item.choices.forEach((ch) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'choice-btn';
+        btn.style.cssText = 'min-width:110px;padding:14px 20px;font-size:1.3rem;font-weight:800;';
+        btn.textContent = ch;
+        btn.onclick = () => checkAnswer(String(ch) === String(item.answer), item.teachText);
+        grid.appendChild(btn);
+      });
+      area.appendChild(grid);
+    }
+
+    safeSpeak(item.prompt);
+  }
+
+  function checkAnswer(isCorrect, teachText) {
+    const fbBanner = document.getElementById('feedback-banner');
+    const fbIcon = document.getElementById('feedback-icon');
+    const fbMsg = document.getElementById('feedback-message');
+    if (fbBanner) fbBanner.classList.remove('hidden');
+
+    if (isCorrect) {
+      safeSound('playSuccess');
+      if (fbIcon) fbIcon.textContent = '⭐';
+      if (fbMsg) fbMsg.textContent = '¡Excelente, ' + state.nickname + '!';
+      setTimeout(() => {
+        currentGame.stepIndex += 1;
+        if (currentGame.stepIndex >= currentGame.totalSteps) finishSkillSession();
+        else renderCurrentStep();
+      }, 750);
+    } else {
+      safeSound('playGentleRetry');
+      if (fbIcon) fbIcon.textContent = '💡';
+      if (fbMsg) fbMsg.textContent = teachText || '¡Inténtalo otra vez!';
+      safeSpeak(teachText || 'Inténtalo otra vez');
+    }
+  }
+
+  function finishSkillSession() {
+    const skillId = currentGame.skill.id;
+    const prev = state.progress[skillId] || { levelIndex: 0, sessions: 0 };
+    const nextIdx = Math.min(4, prev.levelIndex + 1);
+    state.progress[skillId] = { levelIndex: nextIdx, sessions: (prev.sessions || 0) + 1 };
+    state.sessionMinutes += Math.max(1, Math.round((Date.now() - currentGame.startTime) / 60000));
+    saveState();
+    safeSound('playCelebration');
+    safeSpeak('¡Felicidades, ' + state.nickname + '! Completaste ' + currentGame.skill.title);
+    openSkillsMap();
+  }
+
+  function exitGame() {
+    openSkillsMap();
+  }
+
+  function repeatQuestion() {
+    const item = currentGame.items[currentGame.stepIndex];
+    if (item) safeSpeak(item.prompt);
+  }
+
+  function switchAdminRole(role) {
+    document.querySelectorAll('.role-tab').forEach((t) => t.classList.toggle('active', t.dataset.role === role));
+    const box = document.getElementById('admin-content');
+    if (!box) return;
+    const mastered = Object.values(state.progress).filter((p) => p.levelIndex >= 3).length;
+    box.innerHTML = '<p><strong>Perfil activo:</strong> ' + role.toUpperCase() + '</p>' +
+      '<p><strong>Estudiante:</strong> ' + state.nickname + ' (' + TECHREP_DATA.grades[state.grade] + ')</p>' +
+      '<p><strong>Habilidades dominadas:</strong> ' + mastered + ' de ' + TECHREP_DATA.skills.length + '</p>' +
+      '<p><strong>Sesiones acompañadas:</strong> ' + state.accompaniedSessions + '</p>';
+  }
+
+  function init() {
+    loadState();
+    renderDepartments();
+    selectGrade(state.grade);
+    if (state.deptId) selectDepartment(state.deptId);
+
+    const soundBtn = document.getElementById('btn-sound-toggle');
+    if (soundBtn) {
+      soundBtn.onclick = () => {
+        if (window.AudioEngine && typeof AudioEngine.toggleMute === 'function') {
+          const muted = AudioEngine.toggleMute();
+          soundBtn.textContent = muted ? '🔇' : '🔊';
+        }
+      };
+    }
+    const adultBtn = document.getElementById('btn-adult-zone');
+    if (adultBtn) {
+      adultBtn.onclick = () => {
+        switchAdminRole('familia');
+        switchView('view-admin');
+      };
+    }
+  }
+document.addEventListener('DOMContentLoaded', init);
+return {
+selectGrade,
+selectDepartment,
+speakWelcome,
+requestAdultLock,
+closeLockModal,
+goHome,
+openSkillsMap,
+speakAdultTip,
+exitGame,
+repeatQuestion,
+switchAdminRole
+};
+})();
+
     }
 
     return buildArithmeticOrWord(skill, dept);
