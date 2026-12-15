@@ -1,0 +1,18 @@
+{
+  "name": "Jugando a las matemáticas — TechRep SRL",
+  "short_name": "Matemáticas BO",
+  "description": "Aritmética lúdica y analítica alineada al currículo boliviano, 100% offline.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F0F6FA",
+  "theme_color": "#0F4C81",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%230F4C81'/%3E%3Ccircle cx='256' cy='256' r='170' fill='%23FFD166'/%3E%3Ctext x='256' y='310' font-size='180' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%230F4C81'%3E123%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
