@@ -1,328 +1,205 @@
-/**
- * TechRep SRL - Motor de Evaluación, Analítica y Diagnóstico Pedagógico (Estilo Khan Academy)
- * Proyecto: Jugando a las matemáticas (Offline-First / Bolivia)
- * Copyright 2027. By TechRep SRL. All rights reserved.
- */
 const TechRepAnalytics = (() => {
-  const STORAGE_KEY = 'techrep_jugando_matematicas_v4';
+  const TOTAL_SCHOOL_DAYS = 200;
+  const TRIMESTERS = [
+    { id: 1, name: '1.º Trimestre (Días 1 – 67)', days: 67, pctTarget: 33 },
+    { id: 2, name: '2.º Trimestre (Días 68 – 134)', days: 67, pctTarget: 67 },
+    { id: 3, name: '3.º Trimestre (Días 135 – 200)', days: 66, pctTarget: 100 }
+  ];
 
   const BLOCK_NAMES = {
-    A: 'Números y Conteo',
-    B: 'Relaciones y Orden',
-    C: 'Valor Posicional',
-    D: 'Suma y Composición',
-    E: 'Resta y Descomposición',
-    F: 'Multiplicación y División',
-    G: 'Medidas y Moneda Boliviana',
-    H: 'Geometría y Patrones'
+    A: 'Conteo y Numeración',
+    B: 'Orden y Comparación',
+    C: 'Valor Posicional y Fracciones',
+    D: 'Suma y Multiplicación',
+    E: 'Resta y División',
+    F: 'Geometría y Espacio',
+    G: 'Medidas, Tiempo y Bolivianos',
+    H: 'Patrones, Datos y Probabilidad'
   };
 
-  let currentStepStart = 0;
-  let currentStepMistakes = 0;
-  let sessionTelemetry = [];
+  let sessionMetrics = {
+    skillId: null,
+    stepAttempts: 0,
+    firstTryHits: 0,
+    totalHits: 0,
+    totalMistakes: 0,
+    resilienceWins: 0
+  };
 
   function startSession(skillId) {
-    currentStepStart = Date.now();
-    currentStepMistakes = 0;
-    sessionTelemetry = [];
+    sessionMetrics = {
+      skillId,
+      stepAttempts: 0,
+      firstTryHits: 0,
+      totalHits: 0,
+      totalMistakes: 0,
+      resilienceWins: 0
+    };
   }
 
   function startStep() {
-    currentStepStart = Date.now();
-    currentStepMistakes = 0;
+    sessionMetrics.stepAttempts = 0;
   }
 
   function recordAttempt(isCorrect) {
-    if (!isCorrect) {
-      currentStepMistakes += 1;
-      return;
-    }
-    const elapsedMs = Math.max(800, Date.now() - (currentStepStart || Date.now()));
-    sessionTelemetry.push({
-      timeMs: elapsedMs,
-      mistakes: currentStepMistakes,
-      firstTry: currentStepMistakes === 0
-    });
-  }
-
-  function getTodayKey() {
-    const d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  }
-
-  function calculateStreak(activeDays) {
-    if (!Array.isArray(activeDays) || activeDays.length === 0) return 0;
-    const unique = Array.from(new Set(activeDays)).sort().reverse();
-    const today = getTodayKey();
-    const yestDate = new Date();
-    yestDate.setDate(yestDate.getDate() - 1);
-    const yesterday = yestDate.getFullYear() + '-' + String(yestDate.getMonth() + 1).padStart(2, '0') + '-' + String(yestDate.getDate()).padStart(2, '0');
-
-    if (unique[0] !== today && unique[0] !== yesterday) return 0;
-
-    let streak = 1;
-    for (let i = 0; i < unique.length - 1; i++) {
-      const curr = new Date(unique[i] + 'T12:00:00');
-      const next = new Date(unique[i + 1] + 'T12:00:00');
-      const diffDays = Math.round((curr - next) / (1000 * 60 * 60 * 24));
-      if (diffDays === 1) streak += 1;
-      else break;
-    }
-    return streak;
-  }
-
-  function evaluateSession(state, skill, durationMinutes) {
-    if (!state.analytics) {
-      state.analytics = {
-        activeDays: [],
-        weeklyMinutes: {},
-        totalQuestions: 0,
-        totalFirstTry: 0,
-        resilienceWins: 0
-      };
-    }
-
-    const today = getTodayKey();
-    if (!state.analytics.activeDays.includes(today)) {
-      state.analytics.activeDays.push(today);
-    }
-    state.analytics.weeklyMinutes[today] = (state.analytics.weeklyMinutes[today] || 0) + durationMinutes;
-
-    const totalSteps = Math.max(1, sessionTelemetry.length || 5);
-    const firstTryCount = sessionTelemetry.filter((t) => t.firstTry).length;
-    const accuracy = Math.round((firstTryCount / totalSteps) * 100);
-    const avgTimeSec = sessionTelemetry.length
-      ? Number((sessionTelemetry.reduce((acc, t) => acc + t.timeMs, 0) / sessionTelemetry.length / 1000).toFixed(1))
-      : 5.0;
-    const hadMistakesButFinished = sessionTelemetry.some((t) => t.mistakes > 0);
-
-    state.analytics.totalQuestions += totalSteps;
-    state.analytics.totalFirstTry += firstTryCount;
-
-    const prev = state.progress[skill.id] || {
-      levelIndex: 0,
-      sessions: 0,
-      bestAccuracy: 0,
-      initialAvgSec: avgTimeSec,
-      lastAvgSec: avgTimeSec,
-      lastPracticedDate: null,
-      hadStruggle: false
-    };
-
-    const initialAvgSec = prev.sessions === 0 ? avgTimeSec : (prev.initialAvgSec || avgTimeSec);
-    let newLevel = prev.levelIndex;
-
-    if (accuracy < 70) {
-      newLevel = prev.levelIndex === 4 ? 3 : Math.max(1, prev.levelIndex);
-    } else if (accuracy < 90) {
-      newLevel = prev.levelIndex === 4 ? 3 : Math.max(2, prev.levelIndex);
-    } else {
-      if (prev.levelIndex >= 3 && prev.lastPracticedDate && prev.lastPracticedDate !== today) {
-        newLevel = 4;
+    sessionMetrics.stepAttempts += 1;
+    if (isCorrect) {
+      sessionMetrics.totalHits += 1;
+      if (sessionMetrics.stepAttempts === 1) {
+        sessionMetrics.firstTryHits += 1;
       } else {
-        newLevel = Math.max(3, prev.levelIndex);
+        sessionMetrics.resilienceWins += 1;
       }
+    } else {
+      sessionMetrics.totalMistakes += 1;
     }
-
-    const overcameStruggle = (prev.hadStruggle || hadMistakesButFinished) && newLevel >= 3 && prev.levelIndex < 3;
-    if (overcameStruggle) {
-      state.analytics.resilienceWins += 1;
-    }
-
-    state.progress[skill.id] = {
-      levelIndex: newLevel,
-      sessions: (prev.sessions || 0) + 1,
-      bestAccuracy: Math.max(prev.bestAccuracy || 0, accuracy),
-      lastAccuracy: accuracy,
-      initialAvgSec: initialAvgSec,
-      lastAvgSec: avgTimeSec,
-      lastPracticedDate: today,
-      hadStruggle: prev.hadStruggle || accuracy < 70 || hadMistakesButFinished
-    };
-
-    return {
-      skillId: skill.id,
-      newLevel,
-      accuracy,
-      avgTimeSec,
-      overcameStruggle
-    };
   }
-  function getLast7DaysMinutes(state) {
-    if (!state.analytics || !state.analytics.weeklyMinutes) return state.sessionMinutes || 0;
-    const now = new Date();
-    let sum = 0;
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(now);
-      d.setDate(now.getDate() - i);
-      const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      sum += state.analytics.weeklyMinutes[key] || 0;
+
+  function getTrimesterForIndex(idx, totalInGrade) {
+    const third = Math.ceil(totalInGrade / 3);
+    if (idx < third) return 1;
+    if (idx < third * 2) return 2;
+    return 3;
+  }
+
+  function registerStudyDay(state) {
+    if (!state.studyDays) state.studyDays = [];
+    const today = new Date().toISOString().slice(0, 10);
+    if (!state.studyDays.includes(today)) {
+      state.studyDays.push(today);
     }
-    return sum || state.sessionMinutes || 0;
+  }
+
+  function evaluateSession(state, skill, minutes) {
+    registerStudyDay(state);
+    if (!state.stats) {
+      state.stats = { firstTryHits: 0, totalHits: 0, totalMistakes: 0, resilienceWins: 0, totalExercises: 0 };
+    }
+    state.stats.firstTryHits += sessionMetrics.firstTryHits;
+    state.stats.totalHits += sessionMetrics.totalHits;
+    state.stats.totalMistakes += sessionMetrics.totalMistakes;
+    state.stats.resilienceWins += sessionMetrics.resilienceWins;
+    state.stats.totalExercises += sessionMetrics.totalHits;
+
+    const prev = state.progress[skill.id] || { levelIndex: 0, sessions: 0, exercisesDone: 0, lastPlayed: null };
+    const nextLevel = Math.min(4, (prev.levelIndex || 0) + 1);
+    state.progress[skill.id] = {
+      levelIndex: nextLevel,
+      sessions: (prev.sessions || 0) + 1,
+      exercisesDone: (prev.exercisesDone || 0) + sessionMetrics.totalHits,
+      lastPlayed: new Date().toISOString().slice(0, 10)
+    };
   }
 
   function generateReport(state) {
     const gradeSkills = TECHREP_DATA.skills.filter((s) => s.grade === state.grade);
-    const totalGradeSkills = gradeSkills.length || 1;
+    const dept = TECHREP_DATA.departments.find((d) => d.id === state.deptId) || TECHREP_DATA.departments[0];
+    const counts = { '0': 0, '1': 0, '2': 0, '3': 0, '4': 0 };
+    let totalPoints = 0;
+    let completedCount = 0;
 
-    let counts = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
-    let speedImprovements = [];
-    let masteredSkills = [];
-    let proficientSkills = [];
-    let strugglingSkills = [];
-    let slowButAccurateSkills = [];
-    let unstartedSkills = [];
-    let blockStats = {};
+    const blockMap = {};
+    const trimesterStats = {
+      1: { name: '1.º Trimestre', total: 0, done: 0, points: 0 },
+      2: { name: '2.º Trimestre', total: 0, done: 0, points: 0 },
+      3: { name: '3.º Trimestre', total: 0, done: 0, points: 0 }
+    };
 
-    gradeSkills.forEach((sk) => {
-      const p = state.progress[sk.id];
-      const lvl = p ? p.levelIndex : 0;
-      counts[lvl] = (counts[lvl] || 0) + 1;
+    gradeSkills.forEach((sk, idx) => {
+      const p = state.progress[sk.id] || { levelIndex: 0 };
+      const lvl = p.levelIndex || 0;
+      counts[String(lvl)] = (counts[String(lvl)] || 0) + 1;
+      const pts = (TECHREP_DATA.masteryLevels[lvl] || { points: 0 }).points;
+      totalPoints += pts;
+      if (lvl >= 3) completedCount += 1;
 
-      if (!blockStats[sk.block]) {
-        blockStats[sk.block] = { block: sk.block, name: BLOCK_NAMES[sk.block] || ('Bloque ' + sk.block), total: 0, masteredOrProf: 0 };
+      const tri = getTrimesterForIndex(idx, gradeSkills.length);
+      trimesterStats[tri].total += 1;
+      trimesterStats[tri].points += pts;
+      if (lvl >= 3) trimesterStats[tri].done += 1;
+
+      if (!blockMap[sk.block]) {
+        blockMap[sk.block] = { block: sk.block, name: BLOCK_NAMES[sk.block] || ('Bloque ' + sk.block), total: 0, masteredOrProf: 0 };
       }
-      blockStats[sk.block].total += 1;
-      if (lvl >= 3) blockStats[sk.block].masteredOrProf += 1;
-
-      if (!p || lvl === 0) {
-        unstartedSkills.push(sk);
-      } else {
-        if (lvl === 4) masteredSkills.push({ skill: sk, prog: p });
-        if (lvl === 3) proficientSkills.push({ skill: sk, prog: p });
-        if (lvl === 1) strugglingSkills.push({ skill: sk, prog: p });
-
-        if (p.initialAvgSec > 0 && p.lastAvgSec > 0 && p.sessions > 1) {
-          const pct = Math.round(((p.initialAvgSec - p.lastAvgSec) / p.initialAvgSec) * 100);
-          speedImprovements.push({ skill: sk, pct, prog: p });
-        }
-
-        if (lvl >= 3 && p.lastAvgSec >= 7.5) {
-          slowButAccurateSkills.push({ skill: sk, prog: p });
-        }
-      }
+      blockMap[sk.block].total += 1;
+      if (lvl >= 3) blockMap[sk.block].masteredOrProf += 1;
     });
 
-    const completedCount = counts[3] + counts[4];
-    const masteryPct = Math.round(((counts[4] * 1 + counts[3] * 0.8 + counts[2] * 0.5 + counts[1] * 0.25) / totalGradeSkills) * 100);
-    const weeklyMinutes = getLast7DaysMinutes(state);
-    const streakDays = state.analytics ? calculateStreak(state.analytics.activeDays) : (state.sessionMinutes > 0 ? 1 : 0);
-    const resilienceWins = state.analytics ? state.analytics.resilienceWins : 0;
-    const globalAccuracy = state.analytics && state.analytics.totalQuestions > 0
-      ? Math.round((state.analytics.totalFirstTry / state.analytics.totalQuestions) * 100)
-      : (completedCount > 0 ? 85 : 0);
+    const maxPoints = gradeSkills.length * 100 || 1;
+    const masteryPct = Math.round((totalPoints / maxPoints) * 100);
+    const activeDays = (state.studyDays && state.studyDays.length) || (completedCount > 0 ? 1 : 0);
+    const projectedDay = Math.max(activeDays, Math.round((masteryPct / 100) * TOTAL_SCHOOL_DAYS));
 
-    speedImprovements.sort((a, b) => b.pct - a.pct);
-    const bestSpeedSkill = speedImprovements.length > 0 && speedImprovements[0].pct > 5 ? speedImprovements[0] : null;
-    const recommendedNext = (strugglingSkills[0] && strugglingSkills[0].skill)
-      || (proficientSkills[0] && proficientSkills[0].skill)
-      || unstartedSkills[0]
-      || gradeSkills[0];
+    const st = state.stats || { firstTryHits: 0, totalHits: 0, resilienceWins: 0, totalExercises: 0 };
+    const globalAccuracy = st.totalHits > 0 ? Math.round((st.firstTryHits / st.totalHits) * 100) : 100;
 
-    const name = state.nickname || 'El estudiante';
-    const gradeLabel = TECHREP_DATA.grades[state.grade] || state.grade;
-
-    const familyInsights = [];
-    if (bestSpeedSkill) {
-      familyInsights.push(
-        '⚡ Agilidad mental: ' + name + ' redujo su tiempo de respuesta en "' + bestSpeedSkill.skill.title + '" en un ' + bestSpeedSkill.pct + '%. Esto demuestra que ya no cuenta con los dedos y calcula con seguridad.'
-      );
-    } else if (masteredSkills.length > 0) {
-      familyInsights.push(
-        '⭐ Aprendizaje consolidado: ' + name + ' ya domina "' + masteredSkills[0].skill.title + '" incluso en repasos de días distintos.'
-      );
-    }
-
-    if (slowButAccurateSkills.length > 0) {
-      familyInsights.push(
-        '🧠 Comprensión sólida: ' + name + ' entiende muy bien "' + slowButAccurateSkills[0].skill.title + '" (' + slowButAccurateSkills[0].prog.lastAccuracy + '% de acierto), pero aún se toma su tiempo para pensar cada paso. Recomendación: 10 minutos hoy para ganar rapidez.'
-      );
-    }
-
-    if (resilienceWins > 0) {
-      familyInsights.push(
-        '💪 Mentalidad de crecimiento: ' + name + ' superó ' + resilienceWins + (resilienceWins === 1 ? ' tema difícil' : ' temas difíciles') + ' donde al inicio se equivocó pero insistió hasta lograrlo. ¡Felicítenlo en casa!'
-      );
-    }
-
-    if (strugglingSkills.length > 0) {
-      familyInsights.push(
-        '🎯 Refuerzo sugerido: Le está costando "' + strugglingSkills[0].skill.title + '". Consejo práctico en casa: ' + strugglingSkills[0].skill.homeTip
-      );
-    } else if (recommendedNext) {
-      familyInsights.push(
-        '🚀 Siguiente paso recomendado: Practicar 10 minutos "' + recommendedNext.title + '" (' + recommendedNext.context + ') para seguir subiendo de nivel.'
-      );
-    }
-
-    if (weeklyMinutes < 20) {
-      familyInsights.push(
-        '⏱️ Hábito semanal: Lleva ' + weeklyMinutes + ' min activos esta semana (meta ideal: 30 min). Con 3 sesiones cortas de 10 minutos subirá rápidamente en su boletín.'
-      );
-    } else {
-      familyInsights.push(
-        '🔥 ¡Gran constancia! Lleva ' + weeklyMinutes + ' minutos de práctica efectiva esta semana' + (streakDays > 1 ? ' y una racha de ' + streakDays + ' días seguidos.' : '.')
-      );
-    }
-
-    const blockList = Object.values(blockStats).map((b) => ({
+    const blockList = Object.values(blockMap).map((b) => ({
       ...b,
-      pct: Math.round((b.masteredOrProf / Math.max(1, b.total)) * 100)
+      pct: Math.round((b.masteredOrProf / (b.total || 1)) * 100)
     }));
-    const strongestBlock = [...blockList].sort((a, b) => b.pct - a.pct)[0];
-    const weakestBlock = [...blockList].sort((a, b) => a.pct - b.pct)[0];
 
-    const teacherSummary = [
-      'Grado evaluado: ' + gradeLabel + ' (' + completedCount + ' de ' + totalGradeSkills + ' habilidades en nivel Competente o Dominado; Índice Khan: ' + masteryPct + '%).',
-      'Precisión global al primer intento: ' + globalAccuracy + '% | Sesiones con acompañamiento familiar: ' + (state.accompaniedSessions || 0) + '.',
-      strongestBlock ? 'Área de mayor fortaleza: Bloque ' + strongestBlock.block + ' - ' + strongestBlock.name + ' (' + strongestBlock.pct + '% logrado).' : '',
-      weakestBlock ? 'Área prioritaria de intervención: Bloque ' + weakestBlock.block + ' - ' + weakestBlock.name + ' (' + weakestBlock.pct + '% logrado).' : '',
-      recommendedNext ? 'Actividad sugerida en aula/tarea: Reforzar "' + recommendedNext.id + ' - ' + recommendedNext.title + '".' : ''
-    ].filter(Boolean);
+    const nextSkill = gradeSkills.find((s) => ((state.progress[s.id] || {}).levelIndex || 0) < 4) || gradeSkills[0];
 
-    const directorSummary = [
-      'Indicador de Impacto Pedagógico (' + gradeLabel + '): ' + masteryPct + '% de avance curricular verificado bajo rúbrica de 4 niveles de dominio.',
-      'Tiempo efectivo de práctica autónoma: ' + weeklyMinutes + ' min/semana | Índice de resiliencia (habilidades recuperadas tras error): ' + resilienceWins + '.',
-      'Corresponsabilidad familia-escuela: ' + (state.accompaniedSessions || 0) + ' sesiones iniciadas con validación de tutor adulto en hogar.'
+    const familyInsights = [
+      `📅 Calendario 200 Días: Lleva ${activeDays} día(s) activo(s) de práctica (equivalente al Día ${projectedDay} de ${TOTAL_SCHOOL_DAYS} del año escolar).`,
+      `🎯 Próximo paso sugerido: "${nextSkill ? nextSkill.title : 'Repaso general'}" — ${nextSkill ? nextSkill.homeTip : ''}`,
+      `💪 Aprendizaje sin miedo: Superó ${st.resilienceWins || 0} ejercicio(s) tras intentarlo una segunda vez con ayuda de ${dept.guide}.`
     ];
 
-    const firstInsight = familyInsights[0] ? familyInsights[0].replace(/^[^\s]+\s/, '') : '¡Buen progreso constante!';
+    const weakBlock = [...blockList].sort((a, b) => a.pct - b.pct)[0];
+    const teacherSummary = [
+      `Cobertura curricular en ${TECHREP_DATA.grades[state.grade]}: ${completedCount} de ${gradeSkills.length} habilidades consolidadas (${masteryPct}% Índice de Dominio).`,
+      `Ritmo trimestral: T1 (${trimesterStats[1].done}/${trimesterStats[1].total}) · T2 (${trimesterStats[2].done}/${trimesterStats[2].total}) · T3 (${trimesterStats[3].done}/${trimesterStats[3].total}).`,
+      weakBlock ? `Eje prioritario de refuerzo en aula: Bloque ${weakBlock.block} (${weakBlock.name} — ${weakBlock.pct}%).` : 'Todos los ejes en curso.'
+    ];
+
+    const directorSummary = [
+      `Indicador Institucional TechRep Core (${dept.name}): Avance anual proyectado al ${masteryPct}% sobre la meta de ${TOTAL_SCHOOL_DAYS} días hábiles.`,
+      `Tiempo efectivo acumulado: ${state.sessionMinutes || 0} minutos en ${st.totalExercises || 0} ejercicios resueltos con acompañamiento familiar (${state.accompaniedSessions || 0} sesiones validadas).`,
+      `Estatus de cumplimiento curricular boliviano: ${masteryPct >= 67 ? '3.º Trimestre / Cierre de Gestión' : (masteryPct >= 33 ? '2.º Trimestre en curso' : '1.º Trimestre en desarrollo')}.`
+    ];
+
     const whatsappText =
-      '📊 *Boletín de Avance - Jugando a las Matemáticas*\n' +
-      '👦👧 *Estudiante:* ' + name + ' (' + gradeLabel + ')\n' +
-      '⭐ *Habilidades logradas:* ' + completedCount + ' de ' + totalGradeSkills + ' (' + masteryPct + '%)\n' +
-      '🎯 *Precisión:* ' + globalAccuracy + '% | ⏱️ *Práctica semanal:* ' + weeklyMinutes + ' min\n\n' +
-      '💡 *Diagnóstico:* ' + firstInsight + '\n\n' +
-      '_Evaluación inteligente by TechRep SRL (Bolivia)_';
+      `📊 *Reporte Matemático — TechRep SRL*\n` +
+      `👦 Estudiante: *${state.nickname}* (${TECHREP_DATA.grades[state.grade]} - ${dept.name})\n` +
+      `⭐ Dominio curricular: *${masteryPct}%* (${completedCount}/${gradeSkills.length} habilidades)\n` +
+      `📅 Avance calendario: *Día ${projectedDay} / 200 días*\n` +
+      `🎯 Precisión: *${globalAccuracy}%* | Ejercicios: *${st.totalExercises || 0}*\n` +
+      `📌 Siguiente tema: ${nextSkill ? nextSkill.title : 'Completado'}`;
 
     return {
-      studentName: name,
-      gradeLabel,
-      totalGradeSkills,
-      counts,
-      completedCount,
+      studentName: state.nickname || 'Estudiante',
+      gradeLabel: TECHREP_DATA.grades[state.grade] || state.grade,
+      deptName: dept.name,
+      guideName: dept.guide,
       masteryPct,
+      completedCount,
+      totalGradeSkills: gradeSkills.length,
       globalAccuracy,
-      weeklyMinutes,
-      streakDays,
-      resilienceWins,
-      bestSpeedSkill,
-      recommendedNext,
+      weeklyMinutes: state.sessionMinutes || 0,
+      resilienceWins: st.resilienceWins || 0,
+      totalExercises: st.totalExercises || 0,
+      activeDays,
+      projectedDay,
+      counts,
+      trimesterStats,
       blockList,
       familyInsights,
       teacherSummary,
       directorSummary,
-      whatsappText,
-      whatsappUrl: 'https://wa.me' + encodeURIComponent(whatsappText)
+      whatsappText
     };
   }
 
   return {
-    STORAGE_KEY,
+    TOTAL_SCHOOL_DAYS,
+    TRIMESTERS,
     startSession,
     startStep,
     recordAttempt,
     evaluateSession,
-    generateReport
+    generateReport,
+    getTrimesterForIndex
   };
 })();
+window.TechRepAnalytics = TechRepAnalytics;
