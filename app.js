@@ -228,61 +228,60 @@ const App = (() => {
     setTimeout(() => openSkillsMap(), 2500);
   }
   function exitGame() { openSkillsMap(); }
-  function switchAdminRole(role) {
+    function switchAdminRole(role) {
     document.querySelectorAll('.role-tab').forEach((t) => t.classList.toggle('active', t.dataset.role === role));
     const container = document.getElementById('admin-content');
     const dept = TECHREP_DATA.departments.find((d) => d.id === state.deptId) || TECHREP_DATA.departments[0];
     const masteredCount = Object.values(state.progress).filter((p) => p.levelIndex >= 3).length;
     if (role === 'familia') {
       const sampleSkill = TECHREP_DATA.skills.find((s) => s.grade === state.grade) || TECHREP_DATA.skills[0];
-container.innerHTML = 'Resumen Semanal de ' + state.nickname + 'Departamento: ' + dept.name + '' + state.sessionMinutes + ' minTiempo (Meta: 30 min)' + masteredCount + ' / 78Habilidades logradas' + state.accompaniedSessions + 'Sesiones acompañadas🏠 Reto Familiar Solidario:' + sampleSkill.homeTip + '✅ Marcar Reto Familiar (+1)📲 Enviar por WhatsAppRetos familiares completados: ' + state.familyChallengesCompleted + '';
-} else if (role === 'maestro') {
-const rows = TECHREP_DATA.skills.filter((s) => s.grade === state.grade).map((s) => {
-const p = state.progress[s.id] || { levelIndex: 0 };
-const lvl = TECHREP_DATA.masteryLevels[p.levelIndex];
-return '' + s.id + ' · ' + s.title + '' + lvl.icon + ' ' + lvl.label + '';
-}).join('');
-container.innerHTML = 'Matriz — ' + TECHREP_DATA.grades[state.grade] + 'Cero digitación · Offline📥 Descargar CSV' + rows;
-} else {
-container.innerHTML = 'Tablero Agregado de Unidad Educativa' + (state.sessionMinutes >= 30 ? '🟢 Óptima' : '🟡 En curso') + 'Dosis semanal' + Object.keys(state.progress).length + 'Habilidades activadas100%Operación Offline';
-}
-}
-function completeFamilyChallenge() { state.familyChallengesCompleted += 1; saveState(); AudioEngine.playCelebration(); launchConfetti(); switchAdminRole('familia'); }
-function shareWhatsAppSummary() {
-const masteredCount = Object.values(state.progress).filter((p) => p.levelIndex >= 3).length;
-const msg = 'Esta semana ' + state.nickname + ' practicó ' + state.sessionMinutes + ' min en Jugando a las matemáticas (TechRep SRL) y logró ' + masteredCount + ' habilidades.';
-window.open('wa.me' + encodeURIComponent(msg), 'blank', 'noopener');
-}
-function exportCSV() {
-let csv = 'Apodo,Grado,Codigo,Habilidad,Nivel\n';
-TECHREP_DATA.skills.forEach((s) => { const p = state.progress[s.id] || { levelIndex: 0 }; csv += state.nickname + ',' + TECHREP_DATA.grades[s.grade] + ',' + s.id + ',"' + s.title + '",' + TECHREP_DATA.masteryLevels[p.levelIndex].label + '\n'; });
-const link = document.createElement('a');
-link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));link.download = 'reporte_matematicas' + state.nickname + '.csv';
-link.click();
-}
-function launchConfetti() {
-const canvas = document.getElementById('confetti-canvas');
-const ctx = canvas.getContext('2d');
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
-const colors = ['#EF476F', '#FFD166', '#06D6A0', '#0F4C81'];
-const particles = Array.from({ length: 70 }, () => ({ x: Math.random() * canvas.width, y: Math.random() * canvas.height - canvas.height, r: Math.random() * 7 + 4, d: Math.random() * 4 + 2, color: colors[Math.floor(Math.random() * colors.length)] }));
-let frame = 0;
-function draw() {
-ctx.clearRect(0, 0, canvas.width, canvas.height);
-particles.forEach((p) => { ctx.beginPath(); ctx.fillStyle = p.color; ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); p.y += p.d; });
-if (++frame < 100) requestAnimationFrame(draw);
-else ctx.clearRect(0, 0, canvas.width, canvas.height);
-}
-draw();
-}
-function init() {
-loadState();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
-renderDepartments();
-document.getElementById('btn-sound-toggle').onclick = (e) => { e.target.textContent = AudioEngine.toggleSound() ? '🔊' : '🔇'; };
-document.getElementById('btn-adult-zone').onclick = () => { switchView('view-admin'); switchAdminRole('familia'); };
-}
-document.addEventListener('DOMContentLoaded', init);
-return { goHome, selectGrade, speakWelcome, requestAdultLock, closeLockModal, speakAdultTip, repeatQuestion, exitGame, switchAdminRole, completeFamilyChallenge, shareWhatsAppSummary, exportCSV };
+      container.innerHTML = '<h3>Resumen de ' + state.nickname + ' (' + dept.name + ')</h3><div class="stat-cards"><div class="stat-box"><strong>' + state.sessionMinutes + ' min</strong><span>Tiempo semanal</span></div><div class="stat-box"><strong>' + masteredCount + ' / 78</strong><span>Habilidades</span></div><div class="stat-box"><strong>' + state.accompaniedSessions + '</strong><span>Sesiones</span></div></div><p style="background:#FFF9E6;padding:12px;border-radius:12px;margin:10px 0;"><strong>Reto Familiar:</strong> ' + sampleSkill.homeTip + '</p><button class="primary-cta" onclick="App.completeFamilyChallenge()">Completar Reto (+1)</button> <button class="back-btn" onclick="App.shareWhatsAppSummary()">WhatsApp</button>';
+    } else if (role === 'maestro') {
+      const rows = TECHREP_DATA.skills.filter((s) => s.grade === state.grade).map((s) => {
+        const p = state.progress[s.id] || { levelIndex: 0 };
+        const lvl = TECHREP_DATA.masteryLevels[p.levelIndex];
+        return '<div style="padding:8px 0;border-bottom:1px solid #DCE6F0;"><strong>' + s.id + '</strong>: ' + s.title + ' — ' + lvl.icon + ' ' + lvl.label + '</div>';
+      }).join('');
+      container.innerHTML = '<button class="primary-cta" onclick="App.exportCSV()">Descargar CSV</button><div style="margin-top:12px;">' + rows + '</div>';
+    } else {
+      container.innerHTML = '<h3>Tablero Director</h3><div class="stat-cards"><div class="stat-box"><strong>' + (state.sessionMinutes >= 30 ? 'Optima' : 'En curso') + '</strong><span>Dosis</span></div><div class="stat-box"><strong>' + Object.keys(state.progress).length + '</strong><span>Activas</span></div></div>';
+    }
+  }
+  function completeFamilyChallenge() { state.familyChallengesCompleted += 1; saveState(); AudioEngine.playCelebration(); launchConfetti(); switchAdminRole('familia'); }
+  function shareWhatsAppSummary() {
+    const masteredCount = Object.values(state.progress).filter((p) => p.levelIndex >= 3).length;
+    const msg = 'Esta semana ' + state.nickname + ' practico ' + state.sessionMinutes + ' min en Jugando a las matematicas y logro ' + masteredCount + ' habilidades.';
+    window.open('https://wa.me' + encodeURIComponent(msg), '_blank', 'noopener');
+  }
+  function exportCSV() {
+    let csv = 'Apodo,Grado,Codigo,Habilidad,Nivel\n';
+    TECHREP_DATA.skills.forEach((s) => { const p = state.progress[s.id] || { levelIndex: 0 }; csv += state.nickname + ',' + TECHREP_DATA.grades[s.grade] + ',' + s.id + ',"' + s.title + '",' + TECHREP_DATA.masteryLevels[p.levelIndex].label + '\n'; });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    link.download = 'reporte_' + state.nickname + '.csv';
+    link.click();
+  }
+  function launchConfetti() {
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+    const colors = ['#EF476F', '#FFD166', '#06D6A0', '#0F4C81'];
+    const particles = Array.from({ length: 60 }, () => ({ x: Math.random() * canvas.width, y: Math.random() * canvas.height - canvas.height, r: 6, d: 3, color: colors[Math.floor(Math.random() * colors.length)] }));
+    let frame = 0;
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach((p) => { ctx.beginPath(); ctx.fillStyle = p.color; ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); p.y += p.d; });
+      if (++frame < 90) requestAnimationFrame(draw); else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    draw();
+  }
+  function init() {
+    loadState();
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    renderDepartments();
+    document.getElementById('btn-sound-toggle').onclick = (e) => { e.target.textContent = AudioEngine.toggleSound() ? '🔊' : '🔇'; };
+    document.getElementById('btn-adult-zone').onclick = () => { switchView('view-admin'); switchAdminRole('familia'); };
+  }
+  document.addEventListener('DOMContentLoaded', init);
+  return { goHome, selectGrade, speakWelcome, requestAdultLock, closeLockModal, speakAdultTip, repeatQuestion, exitGame, switchAdminRole, completeFamilyChallenge, shareWhatsAppSummary, exportCSV };
 })();
