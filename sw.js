@@ -1,4 +1,4 @@
-const CACHE_NAME = 'techrep-matematicas-v3';
+const CACHE_NAME = 'techrep-matematicas-v4';
 const ASSETS = new Array(
   './',
   './index.html',
