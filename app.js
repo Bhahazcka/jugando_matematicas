@@ -273,6 +273,327 @@ const App = (() => {
       } else {
         items.push(buildPrimaryItem(skill, dept, i));
       }
+        function buildPrimaryItem(skill, dept, i) {
+    const gt = skill.gameType;
+    const icon = dept.objectIcon;
+    const obj = dept.objectName;
+    const cuantos = cuantosW(obj);
+
+    if (gt === 'number_line') {
+      const start = randInt(2, 10), jump = randInt(2, 6), ans = start + jump;
+      return {
+        type: 'choice', prompt: 'La rana está en el ' + start + ' y da un salto de +' + jump + '. ¿A qué número llega?',
+        visual: '<div style="font-size:1.4rem;background:#e0f2fe;padding:12px;border-radius:12px;font-weight:700;">🐸 ' + start + ' ➔ (+' + jump + ') ➔ 🏁 ?</div>',
+        answer: String(ans), choices: makeChoices(ans, 1, 1).map(String),
+        teachText: 'Si empiezas en ' + start + ' y avanzas ' + jump + ', llegas al ' + ans + '.'
+      };
+    }
+    if (gt === 'compare_signs') {
+      const max = skill.max || 100, a = randInt(5, max), b = i === 2 ? a : randInt(5, max);
+      const sign = a > b ? '>' : (a < b ? '<' : '=');
+      return {
+        type: 'choice', prompt: 'Elige el signo correcto para comparar ambos números:',
+        visual: '<div style="font-size:2.3rem;font-weight:800;">' + a + ' <span style="color:#d97706;">( ? )</span> ' + b + '</div>',
+        answer: sign, choices: new Array('<', '>', '='),
+        teachText: a + ' ' + sign + ' ' + b + '.'
+      };
+    }
+    if (gt === 'place_value') {
+      const max = skill.max || 99;
+      const num = randInt(max >= 1000 ? 1200 : (max >= 100 ? 120 : 14), max);
+      const u = num % 10, d = Math.floor((num % 100) / 10), c = Math.floor((num % 1000) / 100);
+      const askC = max >= 100 && i % 3 === 0, askD = !askC && i % 2 === 0;
+      const label = askC ? 'CENTENAS' : (askD ? 'DECENAS' : 'UNIDADES');
+      const ans = askC ? c : (askD ? d : u);
+      return {
+        type: 'choice', prompt: 'En el número ' + num + ', ¿cuántas ' + label + ' hay?',
+        visual: '<div style="font-size:2.6rem;font-weight:900;letter-spacing:4px;">' + num + '</div>',
+        answer: String(ans), choices: makeChoices(ans, 0, 1).map(String),
+        teachText: 'El número ' + num + ' tiene ' + ans + ' ' + label.toLowerCase() + '.'
+      };
+    }
+    if (gt === 'even_odd') {
+      const n = randInt(4, 50), isEven = n % 2 === 0;
+      return {
+        type: 'choice', prompt: 'El número ' + n + ', ¿es PAR o IMPAR?',
+        visual: '<div style="font-size:2.6rem;font-weight:900;">' + n + '</div>',
+        answer: isEven ? 'Par' : 'Impar', choices: new Array('Par', 'Impar'),
+        teachText: isEven ? n + ' es Par.' : n + ' es Impar.'
+      };
+    }
+    if (gt === 'rounding') {
+      const base = randInt(1, 8) * 100, extra = randInt(12, 88), n = base + extra;
+      const ans = extra >= 50 ? base + 100 : base;
+      return {
+        type: 'choice', prompt: 'Redondea Bs ' + n + ' a la centena más cercana:',
+        visual: '<div style="font-size:2.3rem;font-weight:800;">Bs ' + n + ' ≈ ?</div>',
+        answer: 'Bs ' + ans, choices: shuffle(new Array('Bs ' + base, 'Bs ' + (base + 100), 'Bs ' + (base + 50))),
+        teachText: 'Se redondea a Bs ' + ans + '.'
+      };
+    }
+    if (gt === 'bolivian_money') {
+      const lvl = skill.level || 1;
+      if (lvl === 1) {
+        const coins = new Array(1, 2, 5), a = coins[i % 3], b = coins[(i + 1) % 3], ans = a + b;
+        return {
+          type: 'choice', prompt: 'Tienes una moneda de Bs ' + a + ' y otra de Bs ' + b + '. ¿Cuánto dinero tienes?',
+          visual: '<div style="font-size:1.8rem;">🪙 Bs ' + a + ' + 🪙 Bs ' + b + '</div>',
+          answer: 'Bs ' + ans, choices: makeChoices(ans, 1, 1).map((x) => 'Bs ' + x),
+          teachText: 'Bs ' + a + ' + Bs ' + b + ' = Bs ' + ans + '.'
+        };
+      }
+      const bill = lvl >= 4 ? 100 : (lvl === 3 ? 50 : 20);
+      const cost = lvl >= 4 ? randInt(35, 85) : (lvl === 3 ? randInt(15, 40) : randInt(6, 17));
+      const change = bill - cost;
+      return {
+        type: 'choice', prompt: 'Pagas Bs ' + cost + ' con un billete de Bs ' + bill + '. ¿Cuánto es tu vuelto?',
+        visual: '<div style="font-size:1.6rem;font-weight:700;">💵 Bs ' + bill + ' ➖ 🛍️ Bs ' + cost + '</div>',
+        answer: 'Bs ' + change, choices: makeChoices(change, 1, 2).map((x) => 'Bs ' + x),
+        teachText: 'Tu vuelto es Bs ' + change + '.'
+      };
+    }
+    if (gt === 'clock_time') {
+      const h = randInt(1, 11), mins = skill.level === 1 ? (i % 2 === 0 ? '00' : '30') : (i % 2 === 0 ? '15' : '45');
+      const ans = h + ':' + mins;
+      return {
+        type: 'choice', prompt: skill.level === 3 ? 'La clase empezó a las ' + h + ':00 y duró ' + mins + ' minutos. ¿A qué hora terminó?' : '¿Qué hora marca el reloj?',
+        visual: '<div style="font-size:2.4rem;background:#f1f5f9;padding:12px 20px;border-radius:14px;display:inline-block;font-weight:800;">🕒 ' + ans + '</div>',
+        answer: ans, choices: shuffle(new Array(ans, (h + 1) + ':' + mins, h + ':' + (mins === '00' ? '30' : '00'))),
+        teachText: 'La hora es ' + ans + '.'
+      };
+    }
+    if (gt === 'fractions_visual' || gt === 'fractions_compare' || gt === 'fractions_same_den') {
+      const den = (new Array(2, 3, 4))[i % 3], num = randInt(1, den - 1);
+      if (gt === 'fractions_same_den') {
+        const a = 1, b = randInt(1, 2);
+        return {
+          type: 'choice', prompt: 'Suma las porciones: ' + a + '/4 + ' + b + '/4 = ?',
+          visual: '<div style="font-size:2rem;font-weight:800;">🍕 ' + a + '/4 + ' + b + '/4</div>',
+          answer: (a + b) + '/4', choices: shuffle(new Array((a + b) + '/4', (a + b) + '/8', '4/4')),
+          teachText: 'La suma es ' + (a + b) + '/4.'
+        };
+      }
+      const cells = Array.from({ length: den }, (_, idx) => '<span style="display:inline-block;width:36px;height:36px;border:2px solid #1e293b;background:' + (idx < num ? '#f59e0b' : '#ffffff') + ';"></span>').join('');
+      return {
+        type: 'choice', prompt: '¿Qué fracción representa la parte pintada de naranja?',
+        visual: '<div style="margin:8px auto;">' + cells + '</div>',
+        answer: num + '/' + den, choices: shuffle(new Array(num + '/' + den, den + '/' + num, '1/' + (den + 1))),
+        teachText: 'Representa ' + num + '/' + den + '.'
+      };
+    }
+    return buildMoreGames(skill, dept, i, icon, obj, cuantos);
+  }
+  function buildMoreGames(skill, dept, i, icon, obj, cuantos) {
+    const gt = skill.gameType;
+    if (gt === 'perimeter') {
+      const w = randInt(3, 9), h = i % 2 === 0 ? w : randInt(2, 6), per = 2 * (w + h);
+      return {
+        type: 'choice',
+        prompt: i % 2 === 0 ? 'Un cuadrado tiene lados de ' + w + ' m. ¿Cuál es su perímetro?' : 'Un rectángulo mide ' + w + ' m de largo y ' + h + ' m de ancho. ¿Cuál es su perímetro?',
+        visual: '<div style="border:3px solid #2563eb;width:120px;height:' + (i % 2 === 0 ? '120px' : '75px') + ';margin:auto;display:flex;align-items:center;justify-content:center;font-weight:700;">' + w + 'm × ' + h + 'm</div>',
+        answer: per + ' m', choices: makeChoices(per, 4, 2).map((x) => x + ' m'),
+        teachText: 'El perímetro es ' + per + ' m.'
+      };
+    }
+    if (gt === 'geometry_2d' || gt === 'geometry_3d') {
+      const bank = gt === 'geometry_3d'
+        ? new Array(
+            { q: '¿Qué cuerpo geométrico tiene forma de pelota?', v: '⚽', a: 'Esfera', opts: new Array('Esfera', 'Cubo', 'Cilindro') },
+            { q: '¿Qué cuerpo tiene 6 caras cuadradas como un dado?', v: '🎲', a: 'Cubo', opts: new Array('Cubo', 'Cono', 'Esfera') },
+            { q: '¿Qué cuerpo tiene forma de lata o vaso?', v: '🥫', a: 'Cilindro', opts: new Array('Cilindro', 'Pirámide', 'Cubo') }
+          )
+        : new Array(
+            { q: '¿Cuántos lados tiene un triángulo?', v: '🔺', a: '3 lados', opts: new Array('3 lados', '4 lados', '5 lados') },
+            { q: '¿Cuántos vértices tiene un cuadrado?', v: '🟧', a: '4 vértices', opts: new Array('4 vértices', '3 vértices', '6 vértices') },
+            { q: '¿Qué figura tiene 4 ángulos rectos de 90°?', v: '🖼️', a: 'Rectángulo', opts: new Array('Rectángulo', 'Triángulo', 'Círculo') }
+          );
+      const item = bank[i % bank.length];
+      return { type: 'choice', prompt: item.q, visual: '<div style="font-size:3.5rem;">' + item.v + '</div>', answer: item.a, choices: shuffle(item.opts), teachText: 'Es ' + item.a + '.' };
+    }
+    if (gt === 'measurement') {
+      const isLen = skill.unit === 'length';
+      return {
+        type: 'choice', prompt: isLen ? '¿Cuántos centímetros tiene 1 metro?' : '¿Cuántos gramos tiene 1 kilogramo (1 kg)?',
+        visual: '<div style="font-size:2.6rem;">' + (isLen ? '📏 1 m = ? cm' : '⚖️ 1 kg = ? g') + '</div>',
+        answer: isLen ? '100 cm' : '1.000 g', choices: isLen ? shuffle(new Array('100 cm', '10 cm', '50 cm')) : shuffle(new Array('1.000 g', '100 g', '500 g')),
+        teachText: isLen ? '1 metro = 100 cm.' : '1 kg = 1.000 g.'
+      };
+    }
+    if (gt === 'probability') {
+      const cases = new Array(
+        { q: 'Si solo hay bolillas rojas en la bolsa, sacar una roja es:', a: 'Seguro', opts: new Array('Seguro', 'Imposible', 'Poco posible') },
+        { q: 'Que mañana llueva es un evento:', a: 'Posible', opts: new Array('Posible', 'Imposible', 'Seguro') },
+        { q: 'Que un perro vuele como avión es:', a: 'Imposible', opts: new Array('Imposible', 'Seguro', 'Posible') }
+      );
+      const c = cases[i % cases.length];
+      return { type: 'choice', prompt: c.q, visual: '<div style="font-size:2.8rem;">🎲</div>', answer: c.a, choices: shuffle(c.opts), teachText: 'Es ' + c.a + '.' };
+    }
+    if (gt === 'pictogram') {
+      const v1 = randInt(3, 7), v2 = randInt(2, 6);
+      return {
+        type: 'choice', prompt: 'Según la tabla, ¿cuántos votos suman ' + icon + ' y 🍎?',
+        visual: '<div style="font-size:1.3rem;background:#f8fafc;padding:10px;border-radius:12px;">' + icon + ': ' + '⭐'.repeat(v1) + ' (' + v1 + ')<br>🍎: ' + '⭐'.repeat(v2) + ' (' + v2 + ')</div>',
+        answer: String(v1 + v2), choices: makeChoices(v1 + v2, 2, 1).map(String), teachText: v1 + ' + ' + v2 + ' = ' + (v1 + v2) + '.'
+      };
+    }
+    if (gt === 'mult_visual' || gt === 'division_visual' || gt === 'division_remainder') {
+      if (gt === 'division_remainder') {
+        const div = randInt(3, 5), q = randInt(2, 4), rem = randInt(1, div - 1), total = div * q + rem;
+        return { type: 'choice', prompt: 'Repartes ' + total + ' ' + obj + ' entre ' + div + ' amigos. ¿' + cuantos + ' SOBRAN?', visual: '<div style="font-size:1.8rem;font-weight:800;">' + total + ' ÷ ' + div + '</div>', answer: String(rem), choices: makeChoices(rem, 0, 1).map(String), teachText: 'Sobran ' + rem + '.' };
+      }
+      if (gt === 'division_visual') {
+        const g = randInt(2, 5), p = randInt(2, 6), total = g * p;
+        return { type: 'choice', prompt: 'Reparte ' + total + ' ' + obj + ' en ' + g + ' grupos iguales. ¿' + cuantos + ' van en cada grupo?', visual: '<div style="font-size:2rem;font-weight:800;">' + total + ' ÷ ' + g + ' = ?</div>', answer: String(p), choices: makeChoices(p, 1, 1).map(String), teachText: total + ' ÷ ' + g + ' = ' + p + '.' };
+      }
+      const g = randInt(2, 5), n = (new Array(2, 5, 10))[i % 3], ans = g * n;
+      return { type: 'choice', prompt: 'Hay ' + g + ' grupos con ' + n + ' ' + obj + '. ¿' + cuantos + ' hay en total?', visual: '<div style="font-size:1.6rem;">' + Array(g).fill('(' + icon.repeat(Math.min(n, 5)) + ')').join(' ') + '</div>', answer: String(ans), choices: makeChoices(ans, 2, n).map(String), teachText: g + ' × ' + n + ' = ' + ans + '.' };
+    }
+    if (gt === 'word_problem') {
+      const a = randInt(4, 15), b = randInt(2, 9), isAdd = Math.random() > 0.4, ans = isAdd ? a + b : a - b;
+      return {
+        type: 'choice',
+        prompt: isAdd ? dept.guide + ' compró ' + a + ' ' + obj + ' y le regalaron ' + b + '. ¿' + cuantos + ' tiene?' : dept.guide + ' tenía ' + a + ' ' + obj + ' y compartió ' + b + '. ¿' + cuantos + ' quedan?',
+        visual: '<div style="font-size:2.2rem;">' + dept.emoji + ' ' + icon + '</div>',
+        answer: String(ans), choices: makeChoices(ans, 1, 1).map(String), teachText: 'La respuesta es ' + ans + '.'
+      };
+    }
+    if (gt === 'mult_2digit') {
+      const a = randInt(12, 34), b = randInt(2, 5), ans = a * b;
+      return { type: 'choice', prompt: 'Calcula: ' + a + ' × ' + b, visual: '<div style="font-size:2.3rem;font-weight:900;">' + a + ' × ' + b + ' = ?</div>', answer: String(ans), choices: makeChoices(ans, 10, b).map(String), teachText: a + ' × ' + b + ' = ' + ans + '.' };
+    }
+    if (skill.op === '×') {
+      const ts = skill.tables === '2_5_10' ? new Array(2, 5, 10) : (skill.tables === '3_4_6' ? new Array(3, 4, 6) : new Array(7, 8, 9));
+      const a = ts[randInt(0, ts.length - 1)], b = randInt(2, 10), ans = a * b;
+      return { type: 'choice', prompt: '¿Cuánto es ' + a + ' × ' + b + '?', visual: '<div style="font-size:2.4rem;font-weight:900;">' + a + ' × ' + b + ' = ?</div>', answer: String(ans), choices: makeChoices(ans, 2, a).map(String), teachText: a + ' × ' + b + ' = ' + ans + '.' };
+    }
+    const op = skill.op === '-' ? '-' : '+', max = skill.max || 20;
+    let a = randInt(Math.max(2, Math.floor(max * 0.2)), Math.max(5, Math.floor(max * 0.6)));
+    let b = randInt(1, Math.max(3, Math.floor(max * 0.35)));
+    if (op === '-' && b > a) { const t = a; a = b; b = t; }
+    const ans = op === '+' ? a + b : a - b;
+    return { type: 'choice', prompt: 'Resuelve: ' + a + ' ' + op + ' ' + b, visual: '<div style="font-size:2.4rem;font-weight:900;">' + a + ' ' + op + ' ' + b + ' = ?</div>', answer: String(ans), choices: makeChoices(ans, 0, max >= 100 ? 10 : 1).map(String), teachText: a + ' ' + op + ' ' + b + ' = ' + ans + '.' };
+  }
+  function startSkillSession(skill) {
+    const dept = TECHREP_DATA.departments.find((d) => d.id === state.deptId) || TECHREP_DATA.departments[0];
+    currentGame = { skill, stepIndex: 0, totalSteps: 5, items: buildSessionItems(skill, dept), startTime: Date.now(), touchCounted: 0 };
+    const av = document.getElementById('stage-guide-avatar'), cd = document.getElementById('stage-skill-code');
+    if (av) av.textContent = dept.emoji;
+    if (cd) cd.textContent = skill.id + ' · ' + skill.title;
+    switchView('view-game');
+    renderCurrentStep();
+  }
+
+  function renderCurrentStep() {
+    const item = currentGame.items[currentGame.stepIndex];
+    if (!item) return finishSkillSession();
+    const fill = document.getElementById('game-progress-fill');
+    if (fill) fill.style.width = Math.round((currentGame.stepIndex / currentGame.totalSteps) * 100) + '%';
+    const qEl = document.getElementById('stage-question-text');
+    if (qEl) qEl.textContent = item.prompt;
+    const fb = document.getElementById('feedback-banner');
+    if (fb) fb.classList.add('hidden');
+    const area = document.getElementById('interactive-board');
+    if (!area) return;
+    area.innerHTML = '';
+
+    if (item.type === 'compare_baskets') {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:12px;';
+      (new Array('left', 'right')).forEach((side) => {
+        const count = side === 'left' ? item.leftCount : item.rightCount;
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'choice-btn';
+        btn.style.cssText = 'min-width:140px;min-height:110px;font-size:1.7rem;padding:14px;';
+        btn.innerHTML = item.icon.repeat(count);
+        btn.onclick = () => checkAnswer(side === item.correctSide, item.teachText);
+        wrap.appendChild(btn);
+      });
+      area.appendChild(wrap);
+    } else if (item.type === 'touch_count') {
+      currentGame.touchCounted = 0;
+      const counter = document.createElement('div');
+      counter.style.cssText = 'font-size:2rem;font-weight:900;margin-bottom:10px;color:#0284c7;';
+      counter.textContent = '0 / ' + item.targetCount;
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:12px;justify-content:center;flex-wrap:wrap;';
+      for (let k = 0; k < item.targetCount; k++) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'choice-btn'; b.style.cssText = 'font-size:2.2rem;padding:12px 16px;';
+        b.textContent = item.icon;
+        b.onclick = () => {
+          if (b.dataset.done) return;
+          b.dataset.done = '1'; b.style.opacity = '0.35';
+          currentGame.touchCounted += 1;
+          counter.textContent = currentGame.touchCounted + ' / ' + item.targetCount;
+          speak(String(currentGame.touchCounted));
+          if (currentGame.touchCounted >= item.targetCount) setTimeout(() => checkAnswer(true, ''), 400);
+        };
+        row.appendChild(b);
+      }
+      area.appendChild(counter); area.appendChild(row);
+    } else {
+      if (item.visual) { const vis = document.createElement('div'); vis.style.cssText = 'margin:12px 0;'; vis.innerHTML = item.visual; area.appendChild(vis); }
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px;';
+      item.choices.forEach((ch) => {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'choice-btn';
+        btn.style.cssText = 'min-width:110px;padding:14px 20px;font-size:1.3rem;font-weight:800;';
+        btn.textContent = ch;
+        btn.onclick = () => checkAnswer(String(ch) === String(item.answer), item.teachText);
+        grid.appendChild(btn);
+      });
+      area.appendChild(grid);
+    }
+    speak(item.prompt);
+  }
+
+  function checkAnswer(ok, teach) {
+    const fb = document.getElementById('feedback-banner'), ic = document.getElementById('feedback-icon'), ms = document.getElementById('feedback-message');
+    if (fb) fb.classList.remove('hidden');
+    if (ok) {
+      sound('playCelebration');
+      if (ic) ic.textContent = '⭐';
+      if (ms) ms.textContent = '¡Excelente, ' + state.nickname + '!';
+      setTimeout(() => { currentGame.stepIndex += 1; if (currentGame.stepIndex >= currentGame.totalSteps) finishSkillSession(); else renderCurrentStep(); }, 750);
+    } else {
+      sound('playGentleRetry');
+      if (ic) ic.textContent = '💡';
+      if (ms) ms.textContent = teach || '¡Inténtalo otra vez!';
+      speak(teach || 'Inténtalo otra vez');
+    }
+  }
+
+  function finishSkillSession() {
+    const id = currentGame.skill.id, prev = state.progress[id] || { levelIndex: 0, sessions: 0 };
+    state.progress[id] = { levelIndex: Math.min(4, prev.levelIndex + 1), sessions: (prev.sessions || 0) + 1 };
+    state.sessionMinutes += Math.max(1, Math.round((Date.now() - currentGame.startTime) / 60000));
+    saveState(); sound('playCelebration'); speak('¡Felicidades, ' + state.nickname + '! Completaste ' + currentGame.skill.title); openSkillsMap();
+  }
+
+  function exitGame() { openSkillsMap(); }
+  function repeatQuestion() { const item = currentGame.items[currentGame.stepIndex]; if (item) speak(item.prompt); }
+  function switchAdminRole(role) {
+    document.querySelectorAll('.role-tab').forEach((t) => t.classList.toggle('active', t.dataset.role === role));
+    const box = document.getElementById('admin-content');
+    if (!box) return;
+    const mastered = Object.values(state.progress).filter((p) => p.levelIndex >= 3).length;
+    box.innerHTML = '<p><strong>Perfil:</strong> ' + role.toUpperCase() + '</p><p><strong>Estudiante:</strong> ' + state.nickname + ' (' + TECHREP_DATA.grades[state.grade] + ')</p><p><strong>Dominadas:</strong> ' + mastered + ' / ' + TECHREP_DATA.skills.length + '</p>';
+  }
+
+  function init() {
+    loadState(); renderDepartments(); selectGrade(state.grade);
+    if (state.deptId) selectDepartment(state.deptId);
+    const sBtn = document.getElementById('btn-sound-toggle');
+    if (sBtn) sBtn.onclick = () => { if (window.AudioEngine && AudioEngine.toggleSound) sBtn.textContent = AudioEngine.toggleSound() ? '🔊' : '🔇'; };
+    const aBtn = document.getElementById('btn-adult-zone');
+    if (aBtn) aBtn.onclick = () => { switchAdminRole('familia'); switchView('view-admin'); };
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+  return { selectGrade, selectDepartment, speakWelcome, requestAdultLock, closeLockModal, goHome, openSkillsMap, speakAdultTip, exitGame, repeatQuestion, switchAdminRole };
+})();
+
     }
     return items;
   }
