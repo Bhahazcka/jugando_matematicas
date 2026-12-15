@@ -786,7 +786,6 @@ const App = (() => {
 
     safeSpeak(item.prompt);
   }
-
   function checkAnswer(isCorrect, teachText) {
     const fbBanner = document.getElementById('feedback-banner');
     const fbIcon = document.getElementById('feedback-icon');
@@ -794,7 +793,7 @@ const App = (() => {
     if (fbBanner) fbBanner.classList.remove('hidden');
 
     if (isCorrect) {
-      safeSound('playSuccess');
+      safeSound('playCelebration');
       if (fbIcon) fbIcon.textContent = '⭐';
       if (fbMsg) fbMsg.textContent = '¡Excelente, ' + state.nickname + '!';
       setTimeout(() => {
@@ -822,9 +821,7 @@ const App = (() => {
     openSkillsMap();
   }
 
-  function exitGame() {
-    openSkillsMap();
-  }
+  function exitGame() { openSkillsMap(); }
 
   function repeatQuestion() {
     const item = currentGame.items[currentGame.stepIndex];
@@ -851,9 +848,9 @@ const App = (() => {
     const soundBtn = document.getElementById('btn-sound-toggle');
     if (soundBtn) {
       soundBtn.onclick = () => {
-        if (window.AudioEngine && typeof AudioEngine.toggleMute === 'function') {
-          const muted = AudioEngine.toggleMute();
-          soundBtn.textContent = muted ? '🔇' : '🔊';
+        if (window.AudioEngine && typeof AudioEngine.toggleSound === 'function') {
+          const enabled = AudioEngine.toggleSound();
+          soundBtn.textContent = enabled ? '🔊' : '🔇';
         }
       };
     }
@@ -865,23 +862,14 @@ const App = (() => {
       };
     }
   }
-document.addEventListener('DOMContentLoaded', init);
-return {
-selectGrade,
-selectDepartment,
-speakWelcome,
-requestAdultLock,
-closeLockModal,
-goHome,
-openSkillsMap,
-speakAdultTip,
-exitGame,
-repeatQuestion,
-switchAdminRole
-};
+
+  document.addEventListener('DOMContentLoaded', init);
+
+  return {
+    selectGrade, selectDepartment, speakWelcome, requestAdultLock,
+    closeLockModal, goHome, openSkillsMap, speakAdultTip,
+    exitGame, repeatQuestion, switchAdminRole
+  };
 })();
 
-    }
-
-    return buildArithmeticOrWord(skill, dept);
-  }
+  
