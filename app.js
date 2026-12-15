@@ -589,10 +589,10 @@ const App = (() => {
     const aBtn = document.getElementById('btn-adult-zone');
     if (aBtn) aBtn.onclick = () => { switchAdminRole('familia'); switchView('view-admin'); };
   }
-
-  document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', init);
   return { selectGrade, selectDepartment, speakWelcome, requestAdultLock, closeLockModal, goHome, openSkillsMap, speakAdultTip, exitGame, repeatQuestion, switchAdminRole };
 })();
+
 
     }
     return items;
