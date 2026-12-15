@@ -1,18 +1,18 @@
-# Project Rules & Architecture Sync — Jugando a las Matemáticas (TechRep SRL)
+# Project Rules: Jugando a las Matemáticas — TechRep SRL
 
-## 1. Identidad y Gobernanza
-- **Empresa:** TechRep SRL (Bolivia)
-- **Producto:** Jugando a las matemáticas (Vertical Educación — Modelo TechRep Core)
-- **Versión:** 1.0.0 (MVP Offline-First)
-- **Footer Obligatorio:** `Copyright 2027. By TechRep SRL. All rights reserved.`
+## Identidad y Alcance
+- **Producto:** Jugando a las matemáticas (Vertical Educación — TechRep SRL).
+- **Currículo:** Educación Inicial (4 y 5 años) y Primaria (1.º a 3.º) alineado al calendario escolar boliviano de 200 días hábiles (dividido en 3 Trimestres).
+- **Arquitectura:** Web App Offline-First (HTML5, CSS3, Vanilla JS, Web Audio API, SpeechSynthesis, Canvas Confetti/Diplomas, LocalStorage) lista para GitHub y Vercel.
 
-## 2. Reglas de Diseño y Desarrollo Permanentes
-1. **Mobile-First & Responsive:** Diseñado prioritariamente para pantallas táctiles de celulares de gama baja, tabletas y escritorio, compatible con Android (Chrome) e iOS (Safari / PWA).
-2. **Offline-First:** Toda la experiencia del niño, audios sintéticos/locales, imágenes vectoriales y progreso funcionan sin conexión mediante `Service Worker` y `localStorage`.
-3. **Cero Lectura Obligatoria en Inicial:** Interfaz guiada por voz joven latina, íconos grandes, botones táctiles amplios y refuerzo positivo.
-4. **Ética y Privacidad de Menores:** Sin nombres completos, fotos ni chat abierto. Registro mediante apodo y acceso protegido por Candado de Acompañante Adulto. Separación estricta de vistas por rol: Familia, Maestro y Director.
-5. **Pedagogía:** 78 habilidades organizadas desde Inicial (4 años) hasta 3.º de Primaria en 9 bloques temáticos, con 5 niveles de dominio por habilidad y error sin castigo.
-
-## 3. Sincronización de Repositorio (GitHub / Vercel)
-- Proyecto construido en HTML5, CSS3 y JavaScript modular sin dependencias externas bloqueantes.
-- Cualquier actualización futura debe entregar los archivos completos afectados y mantener actualizado este `project_rules.md`.
+## Reglas Técnicas Obligatorias
+1. **Sin truncamientos ni fragmentos:** Todo archivo entregado debe ser completo y listo para reemplazar en el repositorio.
+2. **Coherencia Visual Contextual:** Los gráficos y emojis de cada ejercicio deben corresponder estrictamente al contexto cultural de la habilidad (`skill.context`) y complementar la guía departamental.
+3. **Progresión Pedagógica (200 Días / 3 Trimestres):**
+   - Cada habilidad requiere completar 4 etapas progresivas (20 ejercicios acumulados) para alcanzar el estado **Lo domino (⭐)**.
+   - El flujo entre actividades es correlativo y guiado por voz al finalizar cada sesión.
+4. **Refuerzo Positivo (Fiesta Sensorial):** Cada acierto activa animación de confeti en `#confetti-canvas`, fanfarria musical en `AudioEngine` y refuerzo verbal.
+5. **Centro de Control y Portabilidad (`analytics.js`):**
+   - Vistas diferenciadas y funcionales para **Familia**, **Maestro** y **Director**.
+   - Exportación de **Boletín/Diploma PNG**, copia/envío por **WhatsApp**, y **Respaldo/Restauración** del progreso.
+6. **Compatibilidad y Pie de Página:** 100% responsivo (Android, iOS, Desktop) y pie de página obligatorio: `Copyright 2027. By TechRep SRL. All rights reserved.`
