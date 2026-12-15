@@ -150,6 +150,10 @@ const App = (() => {
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     document.getElementById(viewId).classList.add('active');
   }
+
+  function goHome() {
+    switchView('view-welcome');
+  }
   function openSkillsMap() {
     const dept = TECHREP_DATA.departments.find((d) => d.id === state.deptId) || TECHREP_DATA.departments[0];
     document.getElementById('hud-guide-icon').textContent = dept.emoji;
@@ -471,7 +475,3 @@ document.getElementById('btn-adult-zone').onclick = () => { switchView('view-adm
 document.addEventListener('DOMContentLoaded', init);
 return { goHome, selectGrade, speakWelcome, requestAdultLock, closeLockModal, speakAdultTip, repeatQuestion, exitGame, switchAdminRole, completeFamilyChallenge, shareWhatsAppSummary, exportCSV };
 })();
-  function goHome() {
-    switchView('view-welcome');
-  }
-
