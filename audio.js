@@ -6,8 +6,8 @@ const AudioEngine = (() => {
 
   function initContext() {
     if (!audioCtx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (AudioContext) audioCtx = new AudioContext();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
     }
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   }
@@ -15,18 +15,18 @@ const AudioEngine = (() => {
   function loadBestLatinFemaleVoice() {
     if (!('speechSynthesis' in window)) return;
     const voices = window.speechSynthesis.getVoices();
-    if (!voices.length) return;
+    if (!voices || !voices.length) return;
     const preferredLangs = ['es-BO', 'es-PE', 'es-AR', 'es-CL', 'es-CO', 'es-MX', 'es-419', 'es-US', 'es-ES'];
-    const femaleKeywords = ['female', 'mujer', 'camila', 'sofia', 'sofía', 'valentina', 'lucia', 'lucía', 'paulina', 'monica', 'mónica', 'sabina', 'helena', 'laura', 'google español'];
-    let candidates = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('es'));
+    const femaleWords = ['female', 'mujer', 'camila', 'sofia', 'sofía', 'valentina', 'lucia', 'lucía', 'paulina', 'monica', 'mónica', 'sabina', 'helena', 'laura', 'google español'];
+    const candidates = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('es'));
     candidates.sort((a, b) => {
-      const aFemale = femaleKeywords.some((k) => a.name.toLowerCase().includes(k)) ? 10 : 0;
-      const bFemale = femaleKeywords.some((k) => b.name.toLowerCase().includes(k)) ? 10 : 0;
-      const aLangScore = preferredLangs.indexOf(a.lang) !== -1 ? (10 - preferredLangs.indexOf(a.lang)) : 1;
-      const bLangScore = preferredLangs.indexOf(b.lang) !== -1 ? (10 - preferredLangs.indexOf(b.lang)) : 1;
-      return (bFemale + bLangScore) - (aFemale + aLangScore);
+      const aFem = femaleWords.some((k) => a.name.toLowerCase().includes(k)) ? 10 : 0;
+      const bFem = femaleWords.some((k) => b.name.toLowerCase().includes(k)) ? 10 : 0;
+      const aLang = preferredLangs.indexOf(a.lang) !== -1 ? (10 - preferredLangs.indexOf(a.lang)) : 1;
+      const bLang = preferredLangs.indexOf(b.lang) !== -1 ? (10 - preferredLangs.indexOf(b.lang)) : 1;
+      return (bFem + bLang) - (aFem + aLang);
     });
-    selectedVoice = candidates[0] || null;
+    selectedVoice = candidates[0] || voices[0] || null;
   }
 
   if ('speechSynthesis' in window) {
@@ -35,32 +35,42 @@ const AudioEngine = (() => {
   }
 
   function speak(text) {
-    if (!soundEnabled || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    if (selectedVoice) utterance.voice = selectedVoice;
-    utterance.lang = 'es-BO';
-    utterance.rate = 0.94;
-    utterance.pitch = 1.14;
-    window.speechSynthesis.speak(utterance);
+    if (!soundEnabled || !text) return;
+    initContext();
+    if (!('speechSynthesis' in window)) return;
+    if (!selectedVoice) loadBestLatinFemaleVoice();
+    const synth = window.speechSynthesis;
+    if (synth.paused) synth.resume();
+    if (synth.speaking || synth.pending) synth.cancel();
+
+    setTimeout(() => {
+      const u = new SpeechSynthesisUtterance(text);
+      window._techrepUtterance = u;
+      if (selectedVoice) {
+        u.voice = selectedVoice;
+        u.lang = selectedVoice.lang;
+      } else {
+        u.lang = 'es-ES';
+      }
+      u.rate = 0.95;
+      u.pitch = 1.1;
+      u.volume = 1.0;
+      synth.speak(u);
+    }, 40);
   }
 
   function playNote(index = 0) {
     if (!soundEnabled) return;
     initContext();
     if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
+    const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
     osc.type = 'sine';
     osc.frequency.setValueAtTime(PENTATONIC_FREQS[index % PENTATONIC_FREQS.length], now);
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.exponentialRampToValueAtTime(0.25, now + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.36);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.36);
   }
 
   function playCelebration() {
@@ -68,18 +78,13 @@ const AudioEngine = (() => {
     initContext();
     if (!audioCtx) return;
     [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
-      const now = audioCtx.currentTime + idx * 0.11;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
+      const now = audioCtx.currentTime + idx * 0.11, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now);
       gain.gain.setValueAtTime(0.001, now);
       gain.gain.exponentialRampToValueAtTime(0.28, now + 0.03);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.46);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.46);
     });
   }
 
@@ -87,19 +92,14 @@ const AudioEngine = (() => {
     if (!soundEnabled) return;
     initContext();
     if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(392.0, now);
+    const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(392.0, now);
     osc.frequency.exponentialRampToValueAtTime(440.0, now + 0.22);
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.exponentialRampToValueAtTime(0.18, now + 0.03);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.3);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.3);
   }
 
   function toggleSound() {
