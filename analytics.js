@@ -1,10 +1,11 @@
 const TechRepAnalytics = (() => {
   const TOTAL_SCHOOL_DAYS = 200;
-  const TRIMESTERS = [
-    { id: 1, name: '1.º Trimestre (Días 1 – 67)', days: 67, pctTarget: 33 },
-    { id: 2, name: '2.º Trimestre (Días 68 – 134)', days: 67, pctTarget: 67 },
-    { id: 3, name: '3.º Trimestre (Días 135 – 200)', days: 66, pctTarget: 100 }
-  ];
+  const BIMESTERS = new Array(
+    { id: 1, name: '1.º Bimestre (Días 1 – 50)', days: 50, pctTarget: 25 },
+    { id: 2, name: '2.º Bimestre (Días 51 – 100)', days: 50, pctTarget: 50 },
+    { id: 3, name: '3.º Bimestre (Días 101 – 150)', days: 50, pctTarget: 75 },
+    { id: 4, name: '4.º Bimestre (Días 151 – 200)', days: 50, pctTarget: 100 }
+  );
 
   const BLOCK_NAMES = {
     A: 'Conteo y Numeración',
@@ -55,15 +56,16 @@ const TechRepAnalytics = (() => {
     }
   }
 
-  function getTrimesterForIndex(idx, totalInGrade) {
-    const third = Math.ceil(totalInGrade / 3);
-    if (idx < third) return 1;
-    if (idx < third * 2) return 2;
-    return 3;
+  function getBimesterForIndex(idx, totalInGrade) {
+    const quarter = Math.ceil(totalInGrade / 4);
+    if (idx < quarter) return 1;
+    if (idx < quarter * 2) return 2;
+    if (idx < quarter * 3) return 3;
+    return 4;
   }
 
   function registerStudyDay(state) {
-    if (!state.studyDays) state.studyDays = [];
+    if (!state.studyDays) state.studyDays = new Array();
     const today = new Date().toISOString().slice(0, 10);
     if (!state.studyDays.includes(today)) {
       state.studyDays.push(today);
@@ -93,30 +95,32 @@ const TechRepAnalytics = (() => {
 
   function generateReport(state) {
     const gradeSkills = TECHREP_DATA.skills.filter((s) => s.grade === state.grade);
-    const dept = TECHREP_DATA.departments.find((d) => d.id === state.deptId) || TECHREP_DATA.departments[0];
+    const dept = TECHREP_DATA.departments.find((d) => d.id === state.deptId) || TECHREP_DATA.departments.at(0);
     const counts = { '0': 0, '1': 0, '2': 0, '3': 0, '4': 0 };
     let totalPoints = 0;
     let completedCount = 0;
 
     const blockMap = {};
-    const trimesterStats = {
-      1: { name: '1.º Trimestre', total: 0, done: 0, points: 0 },
-      2: { name: '2.º Trimestre', total: 0, done: 0, points: 0 },
-      3: { name: '3.º Trimestre', total: 0, done: 0, points: 0 }
+    const bimesterStats = {
+      1: { name: '1.º Bimestre', total: 0, done: 0, points: 0 },
+      2: { name: '2.º Bimestre', total: 0, done: 0, points: 0 },
+      3: { name: '3.º Bimestre', total: 0, done: 0, points: 0 },
+      4: { name: '4.º Bimestre', total: 0, done: 0, points: 0 }
     };
 
     gradeSkills.forEach((sk, idx) => {
       const p = state.progress[sk.id] || { levelIndex: 0 };
       const lvl = p.levelIndex || 0;
       counts[String(lvl)] = (counts[String(lvl)] || 0) + 1;
-      const pts = (TECHREP_DATA.masteryLevels[lvl] || { points: 0 }).points;
+      const mObj = TECHREP_DATA.masteryLevels.at(lvl) || { points: 0 };
+      const pts = mObj.points || 0;
       totalPoints += pts;
       if (lvl >= 3) completedCount += 1;
 
-      const tri = getTrimesterForIndex(idx, gradeSkills.length);
-      trimesterStats[tri].total += 1;
-      trimesterStats[tri].points += pts;
-      if (lvl >= 3) trimesterStats[tri].done += 1;
+      const bim = getBimesterForIndex(idx, gradeSkills.length);
+      bimesterStats[bim].total += 1;
+      bimesterStats[bim].points += pts;
+      if (lvl >= 3) bimesterStats[bim].done += 1;
 
       if (!blockMap[sk.block]) {
         blockMap[sk.block] = { block: sk.block, name: BLOCK_NAMES[sk.block] || ('Bloque ' + sk.block), total: 0, masteredOrProf: 0 };
@@ -129,6 +133,7 @@ const TechRepAnalytics = (() => {
     const masteryPct = Math.round((totalPoints / maxPoints) * 100);
     const activeDays = (state.studyDays && state.studyDays.length) || (completedCount > 0 ? 1 : 0);
     const projectedDay = Math.max(activeDays, Math.round((masteryPct / 100) * TOTAL_SCHOOL_DAYS));
+    const currentBimester = masteryPct >= 75 ? 4 : (masteryPct >= 50 ? 3 : (masteryPct >= 25 ? 2 : 1));
 
     const st = state.stats || { firstTryHits: 0, totalHits: 0, resilienceWins: 0, totalExercises: 0 };
     const globalAccuracy = st.totalHits > 0 ? Math.round((st.firstTryHits / st.totalHits) * 100) : 100;
@@ -138,34 +143,35 @@ const TechRepAnalytics = (() => {
       pct: Math.round((b.masteredOrProf / (b.total || 1)) * 100)
     }));
 
-    const nextSkill = gradeSkills.find((s) => ((state.progress[s.id] || {}).levelIndex || 0) < 4) || gradeSkills[0];
+    const nextSkill = gradeSkills.find((s) => ((state.progress[s.id] || {}).levelIndex || 0) < 4) || gradeSkills.at(0);
 
-    const familyInsights = [
-      `📅 Calendario 200 Días: Lleva ${activeDays} día(s) activo(s) de práctica (equivalente al Día ${projectedDay} de ${TOTAL_SCHOOL_DAYS} del año escolar).`,
-      `🎯 Próximo paso sugerido: "${nextSkill ? nextSkill.title : 'Repaso general'}" — ${nextSkill ? nextSkill.homeTip : ''}`,
-      `💪 Aprendizaje sin miedo: Superó ${st.resilienceWins || 0} ejercicio(s) tras intentarlo una segunda vez con ayuda de ${dept.guide}.`
-    ];
+    const familyInsights = new Array(
+      '📅 Calendario 200 Días: Avance equivalente al Día ' + projectedDay + ' de ' + TOTAL_SCHOOL_DAYS + ' (' + currentBimester + '.º Bimestre en curso, ' + activeDays + ' día(s) practicados).',
+      '🎯 Próximo tema sugerido: "' + (nextSkill ? nextSkill.title : 'Repaso general') + '" — ' + (nextSkill ? nextSkill.homeTip : ''),
+      '💪 Perseverancia: Superó ' + (st.resilienceWins || 0) + ' ejercicio(s) tras intentarlo de nuevo con la guía de ' + dept.guide + '.'
+    );
 
-    const weakBlock = [...blockList].sort((a, b) => a.pct - b.pct)[0];
-    const teacherSummary = [
-      `Cobertura curricular en ${TECHREP_DATA.grades[state.grade]}: ${completedCount} de ${gradeSkills.length} habilidades consolidadas (${masteryPct}% Índice de Dominio).`,
-      `Ritmo trimestral: T1 (${trimesterStats[1].done}/${trimesterStats[1].total}) · T2 (${trimesterStats[2].done}/${trimesterStats[2].total}) · T3 (${trimesterStats[3].done}/${trimesterStats[3].total}).`,
-      weakBlock ? `Eje prioritario de refuerzo en aula: Bloque ${weakBlock.block} (${weakBlock.name} — ${weakBlock.pct}%).` : 'Todos los ejes en curso.'
-    ];
+    const sortedBlocks = [...blockList].sort((a, b) => a.pct - b.pct);
+    const weakBlock = sortedBlocks.at(0);
+    const teacherSummary = new Array(
+      'Cobertura en ' + TECHREP_DATA.grades[state.grade] + ': ' + completedCount + ' de ' + gradeSkills.length + ' habilidades consolidadas (' + masteryPct + '% Índice de Dominio).',
+      'Avance bimestral (200 días): B1 (' + bimesterStats[1].done + '/' + bimesterStats[1].total + ') · B2 (' + bimesterStats[2].done + '/' + bimesterStats[2].total + ') · B3 (' + bimesterStats[3].done + '/' + bimesterStats[3].total + ') · B4 (' + bimesterStats[4].done + '/' + bimesterStats[4].total + ').',
+      weakBlock ? 'Eje prioritario de refuerzo: Bloque ' + weakBlock.block + ' (' + weakBlock.name + ' — ' + weakBlock.pct + '%).' : 'Todos los ejes al día.'
+    );
 
-    const directorSummary = [
-      `Indicador Institucional TechRep Core (${dept.name}): Avance anual proyectado al ${masteryPct}% sobre la meta de ${TOTAL_SCHOOL_DAYS} días hábiles.`,
-      `Tiempo efectivo acumulado: ${state.sessionMinutes || 0} minutos en ${st.totalExercises || 0} ejercicios resueltos con acompañamiento familiar (${state.accompaniedSessions || 0} sesiones validadas).`,
-      `Estatus de cumplimiento curricular boliviano: ${masteryPct >= 67 ? '3.º Trimestre / Cierre de Gestión' : (masteryPct >= 33 ? '2.º Trimestre en curso' : '1.º Trimestre en desarrollo')}.`
-    ];
+    const directorSummary = new Array(
+      'Indicador Institucional TechRep Core (' + dept.name + '): Avance curricular anual al ' + masteryPct + '% sobre la meta de ' + TOTAL_SCHOOL_DAYS + ' días hábiles.',
+      'Tiempo efectivo registrado: ' + (state.sessionMinutes || 0) + ' minutos en ' + (st.totalExercises || 0) + ' ejercicios resueltos con acompañamiento familiar (' + (state.accompaniedSessions || 0) + ' sesiones validadas).',
+      'Corte evaluativo actual: ' + currentBimester + '.º Bimestre (' + (currentBimester * 50) + ' días acumulados de referencia).'
+    );
 
     const whatsappText =
-      `📊 *Reporte Matemático — TechRep SRL*\n` +
-      `👦 Estudiante: *${state.nickname}* (${TECHREP_DATA.grades[state.grade]} - ${dept.name})\n` +
-      `⭐ Dominio curricular: *${masteryPct}%* (${completedCount}/${gradeSkills.length} habilidades)\n` +
-      `📅 Avance calendario: *Día ${projectedDay} / 200 días*\n` +
-      `🎯 Precisión: *${globalAccuracy}%* | Ejercicios: *${st.totalExercises || 0}*\n` +
-      `📌 Siguiente tema: ${nextSkill ? nextSkill.title : 'Completado'}`;
+      '📊 Reporte Matemático — TechRep SRL\n' +
+      '👦 Estudiante: ' + state.nickname + ' (' + TECHREP_DATA.grades[state.grade] + ' - ' + dept.name + ')\n' +
+      '⭐ Dominio anual: ' + masteryPct + '% (' + completedCount + '/' + gradeSkills.length + ' habilidades)\n' +
+      '📅 Calendario escolar: Día ' + projectedDay + ' / 200 días (' + currentBimester + '.º Bimestre)\n' +
+      '🎯 Precisión: ' + globalAccuracy + '% | Ejercicios: ' + (st.totalExercises || 0) + '\n' +
+      '📌 Siguiente tema: ' + (nextSkill ? nextSkill.title : 'Completado');
 
     return {
       studentName: state.nickname || 'Estudiante',
@@ -181,8 +187,9 @@ const TechRepAnalytics = (() => {
       totalExercises: st.totalExercises || 0,
       activeDays,
       projectedDay,
+      currentBimester,
       counts,
-      trimesterStats,
+      bimesterStats,
       blockList,
       familyInsights,
       teacherSummary,
@@ -193,13 +200,14 @@ const TechRepAnalytics = (() => {
 
   return {
     TOTAL_SCHOOL_DAYS,
-    TRIMESTERS,
+    BIMESTERS,
     startSession,
     startStep,
     recordAttempt,
     evaluateSession,
     generateReport,
-    getTrimesterForIndex
+    getBimesterForIndex
   };
 })();
 window.TechRepAnalytics = TechRepAnalytics;
+
