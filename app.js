@@ -19,9 +19,9 @@ const App = (() => {
     while (s.size < 3) s.add(ans + s.size + 1);
     return shuffle(Array.from(s));
   }
-
   function loadState() { try { const d = localStorage.getItem(STORAGE_KEY); if (d) state = { ...state, ...JSON.parse(d) }; } catch (e) {} }
-    function speak(t) { try { if (typeof AudioEngine !== 'undefined') AudioEngine.speak(t); } catch (e) {} }
+      function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+  function speak(t) { try { if (typeof AudioEngine !== 'undefined') AudioEngine.speak(t); } catch (e) {} }
   function sound(fn, a) { try { if (typeof AudioEngine !== 'undefined' && AudioEngine[fn]) AudioEngine[fn](a); } catch (e) {} }
   function sound(fn, a) { try { if (window.AudioEngine && AudioEngine[fn]) AudioEngine[fn](a); } catch (e) {} }
   function renderDepartments() {
