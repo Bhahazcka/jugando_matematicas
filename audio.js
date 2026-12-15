@@ -2,7 +2,7 @@ const AudioEngine = (() => {
   let soundEnabled = true;
   let audioCtx = null;
   let selectedVoice = null;
-  const PENTATONIC_FREQS = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+  const PENTATONIC_FREQS = new Array(523.25, 587.33, 659.25, 783.99, 880.00, 1046.50);
 
   function initContext() {
     if (!audioCtx) {
@@ -18,8 +18,8 @@ const AudioEngine = (() => {
     if (!('speechSynthesis' in window)) return;
     const voices = window.speechSynthesis.getVoices();
     if (!voices || !voices.length) return;
-    const preferredLangs = ['es-BO', 'es-PE', 'es-AR', 'es-CL', 'es-CO', 'es-MX', 'es-419', 'es-US', 'es-ES'];
-    const femaleWords = ['female', 'mujer', 'camila', 'sofia', 'sofía', 'valentina', 'lucia', 'lucía', 'paulina', 'monica', 'mónica', 'sabina', 'helena', 'laura', 'google español'];
+    const preferredLangs = new Array('es-BO', 'es-PE', 'es-AR', 'es-CL', 'es-CO', 'es-MX', 'es-419', 'es-US', 'es-ES');
+    const femaleWords = new Array('female', 'mujer', 'camila', 'sofia', 'sofía', 'valentina', 'lucia', 'lucía', 'paulina', 'monica', 'mónica', 'sabina', 'helena', 'laura', 'google español');
     const candidates = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('es'));
     candidates.sort((a, b) => {
       const aFem = femaleWords.some((k) => a.name.toLowerCase().includes(k)) ? 10 : 0;
@@ -28,7 +28,7 @@ const AudioEngine = (() => {
       const bLang = preferredLangs.indexOf(b.lang) !== -1 ? (10 - preferredLangs.indexOf(b.lang)) : 1;
       return (bFem + bLang) - (aFem + aLang);
     });
-    selectedVoice = candidates[0] || voices[0] || null;
+    selectedVoice = candidates.at(0) || voices.at(0) || null;
   }
 
   if ('speechSynthesis' in window) {
@@ -70,7 +70,7 @@ const AudioEngine = (() => {
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(PENTATONIC_FREQS[index % PENTATONIC_FREQS.length], now);
+    osc.frequency.setValueAtTime(PENTATONIC_FREQS.at(index % PENTATONIC_FREQS.length), now);
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.exponentialRampToValueAtTime(0.25, now + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
@@ -84,13 +84,13 @@ const AudioEngine = (() => {
     if (!soundEnabled) return;
     initContext();
     if (!audioCtx) return;
-    const fanfare = [
+    const fanfare = new Array(
       { freq: 523.25, delay: 0.00, dur: 0.14 },
       { freq: 659.25, delay: 0.09, dur: 0.14 },
       { freq: 783.99, delay: 0.18, dur: 0.16 },
       { freq: 1046.50, delay: 0.28, dur: 0.42 },
       { freq: 1318.51, delay: 0.34, dur: 0.45 }
-    ];
+    );
     fanfare.forEach((n) => {
       const now = audioCtx.currentTime + n.delay;
       const osc = audioCtx.createOscillator();
@@ -111,7 +111,7 @@ const AudioEngine = (() => {
     if (!soundEnabled) return;
     initContext();
     if (!audioCtx) return;
-    const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50, 1318.51];
+    const notes = new Array(523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50, 1318.51);
     notes.forEach((freq, idx) => {
       const now = audioCtx.currentTime + idx * 0.11;
       const osc = audioCtx.createOscillator();
