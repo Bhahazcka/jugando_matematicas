@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es-BO">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F4C81" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Jugando a las matemáticas | TechRep SRL</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <div class="brand-area" onclick="App.goHome()" role="button" tabindex="0" aria-label="Ir al inicio">
+      <div class="brand-badge">123</div>
+      <div>
+        <span class="brand-title">Jugando a las matemáticas</span>
+        <span id="offline-pill" class="status-pill online">● Listo Offline</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btn-sound-toggle" class="icon-btn" aria-label="Activar o silenciar sonido" title="Sonido">🔊</button>
+      <button id="btn-adult-zone" class="adult-btn" aria-label="Zona de adultos y reportes">
+        🔒 Adultos
+      </button>
+    </div>
+  </header>
+
+  <main id="app-container" class="main-shell">
+
+    <section id="view-welcome" class="view active">
+      <div class="hero-card">
+        <div class="voice-banner">
+          <button class="speak-btn pulse" onclick="App.speakWelcome()" aria-label="Escuchar bienvenida">
+            🗣️ Escuchar
+          </button>
+          <p class="hero-subtitle">¡Elige tu departamento y a tu amigo guía para empezar!</p>
+        </div>
+
+        <div class="grade-selector" role="tablist" aria-label="Nivel escolar">
+          <button class="grade-chip active" data-grade="inicial_4" onclick="App.selectGrade('inicial_4')">🧸 Inicial 4</button>
+          <button class="grade-chip" data-grade="inicial_5" onclick="App.selectGrade('inicial_5')">🎈 Inicial 5</button>
+          <button class="grade-chip" data-grade="primaria_1" onclick="App.selectGrade('primaria_1')">✏️ 1.º Prim</button>
+          <button class="grade-chip" data-grade="primaria_2" onclick="App.selectGrade('primaria_2')">📘 2.º Prim</button>
+          <button class="grade-chip" data-grade="primaria_3" onclick="App.selectGrade('primaria_3')">🚀 3.º Prim</button>
+        </div>
+
+        <div id="departments-grid" class="departments-grid" aria-label="Selecciona tu departamento"></div>
+
+        <div id="selected-guide-bar" class="guide-launch-bar hidden">
+          <div class="guide-info">
+            <span id="guide-avatar-big" class="guide-emoji">🦙</span>
+            <div>
+              <strong id="guide-name-label">Camila de La Paz</strong>
+              <p id="guide-phrase-label">¡Vamos a jugar con naranjas y tapitas!</p>
+            </div>
+          </div>
+
+          <div class="nickname-box">
+            <input type="text" id="child-nickname" maxlength="16" placeholder="Apodo del niño (ej. Santi)" aria-label="Apodo del niño" />
+            <button class="primary-cta" onclick="App.requestAdultLock()">
+              ▶️ ¡A Jugar!
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-map" class="view">
+      <div class="map-header">
+        <div class="player-pill">
+          <span id="hud-guide-icon">🦙</span>
+          <div>
+            <strong id="hud-player-name">Santi</strong>
+            <small id="hud-grade-label">Inicial 4 años · La Paz</small>
+          </div>
+        </div>
+
+        <div class="tricolor-bar" title="Progreso de dominio">
+          <span class="tri-red"></span>
+          <span class="tri-yellow"></span>
+          <span class="tri-green"></span>
+          <strong id="hud-stars-count">0 / 78 ⭐</strong>
+        </div>
+      </div>
+
+      <div class="adult-tip-card">
+        <button class="speak-mini" onclick="App.speakAdultTip()" aria-label="Escuchar consejo para el adulto">🔊 Guía Adulto</button>
+        <p id="adult-tip-text">Deje que su niña o niño toque la pantalla. Si duda, cuenten juntos con los dedos sin darle la respuesta.</p>
+      </div>
+
+      <div id="skills-path-list" class="skills-grid"></div>
+    </section>
+
+    <section id="view-game" class="view">
+      <div class="game-hud">
+        <button class="back-btn" onclick="App.exitGame()" aria-label="Volver al mapa">⬅️ Salir</button>
+        <div class="progress-track" aria-label="Avance de la sesión">
+          <div id="game-progress-fill" class="progress-fill" style="width: 0%;"></div>
+        </div>
+        <button class="speak-btn" onclick="App.repeatQuestion()" aria-label="Repetir instrucción en voz">🔊 Repetir</button>
+      </div>
+
+      <div class="game-stage">
+        <div class="guide-bubble">
+          <span id="stage-guide-avatar" class="stage-avatar">🦙</span>
+          <div class="bubble-text">
+            <span id="stage-skill-code" class="skill-tag">I4-01</span>
+            <h2 id="stage-question-text">Toca el cesto donde hay muchas naranjas</h2>
+          </div>
+        </div>
+
+        <div id="interactive-board" class="interactive-board"></div>
+
+        <div id="feedback-banner" class="feedback-banner hidden" role="status">
+          <span id="feedback-icon">🌟</span>
+          <p id="feedback-message">¡Excelente!</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-admin" class="view">
+      <div class="admin-header">
+        <h2>Centro de Control — TechRep Core</h2>
+        <button class="back-btn" onclick="App.goHome()">⬅️ Volver al juego</button>
+      </div>
+
+      <div class="role-tabs" role="tablist">
+        <button class="role-tab active" data-role="familia" onclick="App.switchAdminRole('familia')">👨‍👩‍👧 Familia</button>
+        <button class="role-tab" data-role="maestro" onclick="App.switchAdminRole('maestro')">👩‍🏫 Maestro</button>
+        <button class="role-tab" data-role="director" onclick="App.switchAdminRole('director')">🏫 Director</button>
+      </div>
+
+      <div id="admin-content" class="admin-panel-body"></div>
+    </section>
+
+  </main>
+
+  <div id="adult-lock-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+    <div class="modal-card">
+      <div class="modal-icon">🤝</div>
+      <h3 id="lock-title">Acompañamiento Familiar</h3>
+      <p id="lock-desc">Ningún niño juega solo. Confirma que un adulto acompañará esta sesión de 6 a 8 minutos.</p>
+      <div class="lock-challenge">
+        <span id="lock-math-prompt">Toca el número <strong>7</strong> para confirmar:</span>
+        <div id="lock-options" class="lock-options"></div>
+      </div>
+      <button class="text-btn" onclick="App.closeLockModal()">Cancelar</button>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <p>Copyright 2027. By TechRep SRL. All rights reserved.</p>
+  </footer>
+
+  <script src="./data.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
