@@ -104,6 +104,7 @@ const AudioEngine = (() => {
     soundEnabled = !soundEnabled;
     if (!soundEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
     return soundEnabled;
+    window.AudioEngine = AudioEngine;
   }
 
   return { speak, playNote, playCelebration, playGentleRetry, toggleSound };
