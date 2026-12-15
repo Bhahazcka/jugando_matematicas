@@ -263,9 +263,10 @@ const App = (() => {
     return { type: 'choice', prompt: 'Resuelve: ' + a + ' ' + op + ' ' + b, visual: '<div style="font-size:2.4rem;font-weight:900;">' + a + ' ' + op + ' ' + b + ' = ?</div>', answer: String(ans), choices: makeChoices(ans, 0, max >= 100 ? 10 : 1).map(String), teachText: a + ' ' + op + ' ' + b + ' = ' + ans + '.' };
   }
 
-  function startSkillSession(skill) {
+    function startSkillSession(skill) {
     const dept = TECHREP_DATA.departments.find((d) => d.id === state.deptId) || TECHREP_DATA.departments[0];
     currentGame = { skill, stepIndex: 0, totalSteps: 5, items: buildSessionItems(skill, dept), startTime: Date.now(), touchCounted: 0 };
+    if (typeof TechRepAnalytics !== 'undefined') TechRepAnalytics.startSession(skill.id);
     const av = document.getElementById('stage-guide-avatar'), cd = document.getElementById('stage-skill-code');
     if (av) av.textContent = dept.emoji;
     if (cd) cd.textContent = skill.id + ' · ' + skill.title;
@@ -275,6 +276,7 @@ const App = (() => {
   function renderCurrentStep() {
     const item = currentGame.items[currentGame.stepIndex];
     if (!item) return finishSkillSession();
+    if (typeof TechRepAnalytics !== 'undefined') TechRepAnalytics.startStep();
     const fill = document.getElementById('game-progress-fill');
     if (fill) fill.style.width = Math.round((currentGame.stepIndex / currentGame.totalSteps) * 100) + '%';
     const qEl = document.getElementById('stage-question-text');
@@ -338,6 +340,7 @@ const App = (() => {
   }
 
   function checkAnswer(ok, teach) {
+    if (typeof TechRepAnalytics !== 'undefined') TechRepAnalytics.recordAttempt(ok);
     const fb = document.getElementById('feedback-banner'), ic = document.getElementById('feedback-icon'), ms = document.getElementById('feedback-message');
     if (fb) fb.classList.remove('hidden');
     if (ok) {
@@ -354,20 +357,207 @@ const App = (() => {
   }
 
   function finishSkillSession() {
-    const id = currentGame.skill.id, prev = state.progress[id] || { levelIndex: 0, sessions: 0 };
-    state.progress[id] = { levelIndex: Math.min(4, prev.levelIndex + 1), sessions: (prev.sessions || 0) + 1 };
-    state.sessionMinutes += Math.max(1, Math.round((Date.now() - currentGame.startTime) / 60000));
+    const id = currentGame.skill.id;
+    const mins = Math.max(1, Math.round((Date.now() - currentGame.startTime) / 60000));
+    state.sessionMinutes += mins;
+    if (typeof TechRepAnalytics !== 'undefined') {
+      TechRepAnalytics.evaluateSession(state, currentGame.skill, mins);
+    } else {
+      const prev = state.progress[id] || { levelIndex: 0, sessions: 0 };
+      state.progress[id] = { levelIndex: Math.min(4, prev.levelIndex + 1), sessions: (prev.sessions || 0) + 1 };
+    }
     saveState(); sound('playCelebration'); speak('¡Felicidades, ' + state.nickname + '! Completaste ' + currentGame.skill.title); openSkillsMap();
   }
 
   function exitGame() { openSkillsMap(); }
   function repeatQuestion() { const item = currentGame.items[currentGame.stepIndex]; if (item) speak(item.prompt); }
+  function downloadReportCard() {
+    if (typeof TechRepAnalytics === 'undefined') return;
+    const rep = TechRepAnalytics.generateReport(state);
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 1120;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#f0f9ff';
+    ctx.fillRect(0, 0, 900, 1120);
+
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(0, 0, 900, 175);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.fillText('BOLETÍN DE AVANCE MATEMÁTICO', 45, 72);
+    ctx.font = '22px sans-serif';
+    ctx.fillText('Estudiante: ' + rep.studentName + '  |  ' + rep.gradeLabel, 45, 118);
+    ctx.font = '18px sans-serif';
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillText('Modelo de Dominio Khan Academy · Currículo Bolivia', 45, 150);
+
+    const kpis = [
+      { label: 'ÍNDICE KHAN', val: rep.masteryPct + '%', color: '#0284c7' },
+      { label: 'LOGRADAS', val: rep.completedCount + '/' + rep.totalGradeSkills, color: '#16a34a' },
+      { label: 'PRECISIÓN', val: rep.globalAccuracy + '%', color: '#d97706' },
+      { label: 'PRÁCTICA', val: rep.weeklyMinutes + ' min', color: '#7c3aed' }
+    ];
+    kpis.forEach((k, i) => {
+      const x = 45 + i * 206;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x, 205, 190, 125);
+      ctx.fillStyle = k.color;
+      ctx.font = 'bold 36px sans-serif';
+      ctx.fillText(k.val, x + 20, 268);
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText(k.label, x + 20, 305);
+    });
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(45, 360, 810, 220);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('Niveles de Dominio Alcanzados', 70, 405);
+
+    const c4 = rep.counts['4'] || 0;
+    const c3 = rep.counts['3'] || 0;
+    const c2 = rep.counts['2'] || 0;
+    const c1 = rep.counts['1'] || 0;
+
+    const levelsInfo = [
+      { name: '⭐ Lo domino (Nivel 4)', count: c4 },
+      { name: '🟢 Competente (Nivel 3)', count: c3 },
+      { name: '🟡 En avance (Nivel 2)', count: c2 },
+      { name: '🔴 Primer paso (Nivel 1)', count: c1 }
+    ];
+    levelsInfo.forEach((lv, idx) => {
+      const y = 445 + idx * 32;
+      ctx.fillStyle = '#334155';
+      ctx.font = '20px sans-serif';
+      ctx.fillText(lv.name + ': ' + lv.count + ' habilidades', 70, y);
+    });
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(45, 610, 810, 410);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('Diagnóstico Pedagógico y Recomendaciones', 70, 655);
+
+    ctx.font = '20px sans-serif';
+    ctx.fillStyle = '#1e293b';
+    let cursorY = 700;
+    rep.familyInsights.slice(0, 3).forEach((line) => {
+      const clean = line.replace(/^[^\s]+\s/, '• ');
+      const words = clean.split(' ');
+      let row = '';
+      words.forEach((w) => {
+        if ((row + w).length > 64) {
+          ctx.fillText(row, 70, cursorY);
+          cursorY += 28;
+          row = w + ' ';
+        } else {
+          row += w + ' ';
+        }
+      });
+      if (row) {
+        ctx.fillText(row, 70, cursorY);
+        cursorY += 42;
+      }
+    });
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = 'bold 17px sans-serif';
+    ctx.fillText('Copyright 2027. By TechRep SRL. All rights reserved.', 45, 1075);
+
+    const link = document.createElement('a');
+    link.download = 'Boletin_' + rep.studentName.replace(/\s+/g, '_') + '_TechRep.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  function makeEl(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
   function switchAdminRole(role) {
     document.querySelectorAll('.role-tab').forEach((t) => t.classList.toggle('active', t.dataset.role === role));
     const box = document.getElementById('admin-content');
     if (!box) return;
-    const mastered = Object.values(state.progress).filter((p) => p.levelIndex >= 3).length;
-    box.innerHTML = '<p><strong>Perfil:</strong> ' + role.toUpperCase() + '</p><p><strong>Estudiante:</strong> ' + state.nickname + ' (' + TECHREP_DATA.grades[state.grade] + ')</p><p><strong>Dominadas:</strong> ' + mastered + ' / ' + TECHREP_DATA.skills.length + '</p>';
+    box.innerHTML = '';
+
+    if (typeof TechRepAnalytics === 'undefined') {
+      const mastered = Object.values(state.progress).filter((p) => p.levelIndex >= 3).length;
+      box.appendChild(makeEl('p', '', 'Estudiante: ' + state.nickname + ' | Dominadas: ' + mastered));
+      return;
+    }
+
+    const rep = TechRepAnalytics.generateReport(state);
+    const waHref = 'https:' + 'https://wa.me' + encodeURIComponent(rep.whatsappText);
+
+    const hero = makeEl('div', 'report-hero');
+    hero.appendChild(makeEl('strong', '', rep.studentName + ' · ' + rep.gradeLabel));
+    hero.appendChild(makeEl('span', 'khan-badge', 'Índice Khan: ' + rep.masteryPct + '%'));
+    box.appendChild(hero);
+
+    const kpiGrid = makeEl('div', 'kpi-grid');
+    [
+      { val: rep.completedCount + '/' + rep.totalGradeSkills, lbl: 'Habilidades Logradas' },
+      { val: rep.globalAccuracy + '%', lbl: 'Precisión 1.º Intento' },
+      { val: rep.weeklyMinutes + ' min', lbl: 'Práctica Semanal' },
+      { val: rep.resilienceWins + ' 💪', lbl: 'Retos Superados' }
+    ].forEach((k) => {
+      const card = makeEl('div', 'kpi-card');
+      card.appendChild(makeEl('span', 'kpi-val', k.val));
+      card.appendChild(makeEl('span', 'kpi-lbl', k.lbl));
+      kpiGrid.appendChild(card);
+    });
+    box.appendChild(kpiGrid);
+
+    const mGrid = makeEl('div', 'mastery-grid');
+    [
+      { cls: 'lvl-4', title: '⭐ Dominado', count: rep.counts['4'] || 0 },
+      { cls: 'lvl-3', title: '🟢 Competente', count: rep.counts['3'] || 0 },
+      { cls: 'lvl-2', title: '🟡 Familiar', count: rep.counts['2'] || 0 },
+      { cls: 'lvl-1', title: '🔴 Intentado', count: rep.counts['1'] || 0 }
+    ].forEach((m) => {
+      const pill = makeEl('div', 'm-pill ' + m.cls, m.title);
+      pill.appendChild(makeEl('strong', '', String(m.count)));
+      mGrid.appendChild(pill);
+    });
+    box.appendChild(mGrid);
+
+    const list = makeEl('div', 'insights-list');
+    if (role === 'familia') {
+      rep.familyInsights.forEach((txt) => list.appendChild(makeEl('div', 'insight-item', txt)));
+    } else if (role === 'maestro') {
+      rep.teacherSummary.forEach((txt) => list.appendChild(makeEl('div', 'insight-item', '📘 ' + txt)));
+      const bBox = makeEl('div', 'blocks-box');
+      bBox.appendChild(makeEl('h4', '', 'Avance por Eje Curricular'));
+      rep.blockList.forEach((b) => {
+        const row = makeEl('div', 'block-row');
+        row.appendChild(makeEl('span', '', 'Bloque ' + b.block + ': ' + b.name));
+        row.appendChild(makeEl('strong', '', b.masteredOrProf + '/' + b.total + ' (' + b.pct + '%)'));
+        bBox.appendChild(row);
+      });
+      list.appendChild(bBox);
+    } else {
+      rep.directorSummary.forEach((txt) => list.appendChild(makeEl('div', 'insight-item', '🏛️ ' + txt)));
+    }
+    box.appendChild(list);
+
+    const actions = makeEl('div', 'share-actions');
+    const waLink = makeEl('a', 'wa-share-btn', '📲 Compartir Resumen en WhatsApp');
+    waLink.href = waHref;
+    waLink.target = '_blank';
+    waLink.rel = 'noopener noreferrer';
+    actions.appendChild(waLink);
+
+    const imgBtn = makeEl('button', 'img-share-btn', '🖼️ Descargar Boleta en Imagen');
+    imgBtn.type = 'button';
+    imgBtn.onclick = downloadReportCard;
+    actions.appendChild(imgBtn);
+    box.appendChild(actions);
   }
 
   function init() {
@@ -381,5 +571,6 @@ const App = (() => {
   }
 
   document.addEventListener('DOMContentLoaded', init);
-  return { selectGrade, selectDepartment, speakWelcome, requestAdultLock, closeLockModal, goHome, openSkillsMap, speakAdultTip, exitGame, repeatQuestion, switchAdminRole };
+  return { selectGrade, selectDepartment, speakWelcome, requestAdultLock, closeLockModal, goHome, openSkillsMap, speakAdultTip, exitGame, repeatQuestion, switchAdminRole, downloadReportCard };
 })();
+
