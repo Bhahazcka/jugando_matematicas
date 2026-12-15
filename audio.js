@@ -110,3 +110,5 @@ const AudioEngine = (() => {
   return { speak, playNote, playCelebration, playGentleRetry, toggleSound };
 })();
 window.AudioEngine = AudioEngine;
+function saveState() { try { if (typeof state !== 'undefined') localStorage.setItem('techrep_jugando_matematicas_v4', JSON.stringify(state)); } catch (e) {} }
+
