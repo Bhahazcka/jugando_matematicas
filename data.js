@@ -1,32 +1,74 @@
-.countable-obj .count-badge { position: absolute; top: -8px; right: -8px; background: var(--primary); color: #fff; font-size: 0.85rem; font-weight: 900; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.choices-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; }
-.choice-btn { min-width: 84px; min-height: 74px; padding: 12px 20px; font-size: 1.5rem; font-weight: 900; border-radius: 20px; border: 3px solid var(--primary); background: #fff; color: var(--primary-dark); cursor: pointer; box-shadow: 0 4px 0 var(--primary); }
-.choice-btn:active { transform: translateY(3px); box-shadow: none; }
-.feedback-banner { padding: 14px 16px; border-radius: 18px; display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 0.98rem; }
-.feedback-banner.success { background: #D8F8EE; color: #054A37; }
-.feedback-banner.teach { background: #FFF3D1; color: #6B4A00; }
-.admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.role-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-.role-tab { flex: 1; padding: 12px; border-radius: 14px; border: 2px solid var(--border-soft); background: #fff; font-weight: 800; cursor: pointer; }
-.role-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-.admin-panel-body { background: #fff; border-radius: 22px; padding: 18px; box-shadow: var(--shadow-soft); }
-.stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0; }
-.stat-box { background: #F4F8FB; padding: 14px; border-radius: 16px; }
-.stat-box strong { display: block; font-size: 1.4rem; color: var(--primary); }
-.data-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.88rem; }
-.data-table th, .data-table td { padding: 10px 8px; border-bottom: 1px solid var(--border-soft); text-align: left; }
-.modal-overlay { position: fixed; inset: 0; background: rgba(9, 49, 84, 0.65); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 200; }
-.modal-card { background: #fff; border-radius: 24px; padding: 24px; max-width: 400px; width: 100%; text-align: center; }
-.modal-icon { font-size: 2.8rem; margin-bottom: 8px; }
-.lock-challenge { background: #F0F6FA; padding: 14px; border-radius: 16px; margin: 16px 0; }
-.lock-options { display: flex; justify-content: center; gap: 12px; margin-top: 12px; }
-.lock-num-btn { width: 58px; height: 58px; border-radius: 16px; border: 3px solid var(--primary); background: #fff; font-size: 1.3rem; font-weight: 900; cursor: pointer; }
-.text-btn { background: none; border: none; color: var(--text-muted); font-weight: 700; cursor: pointer; padding: 8px; }
-.app-footer { text-align: center; padding: 14px 16px calc(14px + var(--safe-bottom)); font-size: 0.8rem; font-weight: 700; color: var(--text-muted); }
-{ id: 'P1-18', grade: 'primaria_1', block: 'D', title: 'Suma de dos dígitos hasta 100', context: 'Puestos de naranja', homeTip: 'Sumen precios de dos compras que no pasen de Bs 100.' },
-{ id: 'P1-19', grade: 'primaria_1', block: 'E', title: 'Resta de dos dígitos hasta 100', context: 'Vuelto de compra', homeTip: 'Calculen cuánto queda si tienen Bs 80 y gastan Bs 30.' },
-{ id: 'P1-20', grade: 'primaria_1', block: 'I', title: 'Problemas de juntar y quitar', context: 'Feria y tienda', homeTip: 'Inventen una historia corta de compra en la tienda del barrio.' },
-{ id: 'P1-21', grade: 'primaria_1', block: 'G', title: 'Sumar monedas hasta Bs 20', context: 'Refresco y salteña', homeTip: 'Combinen monedas y billetes de Bs 10 y Bs 20 para pagar.' },
+const TECHREP_DATA = {
+  departments: [
+    { id: 'lpz', name: 'La Paz', region: 'Occidente', guide: 'Camila', emoji: '🦙', objectIcon: '🍊', objectName: 'naranjas', phrase: '¡Hola! Soy Camila de La Paz. Contemos naranjas y vasos de api.' },
+    { id: 'oru', name: 'Oruro', region: 'Occidente', guide: 'Valeria', emoji: '🦩', objectIcon: '🥔', objectName: 'papas', phrase: '¡Hola! Soy Valeria de Oruro. Juguemos con quinua y papitas.' },
+    { id: 'pts', name: 'Potosí', region: 'Occidente', guide: 'Lucía', emoji: '⛰️', objectIcon: '🪙', objectName: 'monedas', phrase: '¡Hola! Soy Lucía de Potosí. Contemos monedas y llamas.' },
+    { id: 'cbb', name: 'Cochabamba', region: 'Valles', guide: 'Sofía', emoji: '🌽', objectIcon: '🌽', objectName: 'choclos', phrase: '¡Hola! Soy Sofía de Cochabamba. Contemos choclos y duraznos.' },
+    { id: 'chq', name: 'Chuquisaca', region: 'Valles', guide: 'Elena', emoji: '🦖', objectIcon: '🍑', objectName: 'duraznos', phrase: '¡Hola! Soy Elena de Chuquisaca. Juguemos con duraznos.' },
+    { id: 'tja', name: 'Tarija', region: 'Valles', guide: 'Mariana', emoji: '🍇', objectIcon: '🍇', objectName: 'uvas', phrase: '¡Hola! Soy Mariana de Tarija. Contemos racimos de uvas.' },
+    { id: 'scz', name: 'Santa Cruz', region: 'Oriente', guide: 'Alejandra', emoji: '🦜', objectIcon: '🍌', objectName: 'plátanos', phrase: '¡Hola! Soy Alejandra de Santa Cruz. Contemos plátanos y mandarinas.' },
+    { id: 'ben', name: 'Beni', region: 'Oriente', guide: 'Daniela', emoji: '🐬', objectIcon: '🍊', objectName: 'mandarinas', phrase: '¡Hola! Soy Daniela del Beni. Juguemos con mandarinas.' },
+    { id: 'pnd', name: 'Pando', region: 'Oriente', guide: 'Natalia', emoji: '🌴', objectIcon: '🌰', objectName: 'castañas', phrase: '¡Hola! Soy Natalia de Pando. Contemos castañas de la selva.' }
+  ],
+  masteryLevels: [
+    { key: 'none', label: 'Por descubrir', icon: '⚪', points: 0 },
+    { key: 'attempted', label: 'Primer paso', icon: '🔴', points: 25 },
+    { key: 'familiar', label: 'Voy avanzando', icon: '🟡', points: 50 },
+    { key: 'proficient', label: '¡Lo logré!', icon: '🟢', points: 80 },
+    { key: 'mastered', label: 'Lo domino', icon: '⭐', points: 100 }
+  ],
+  grades: {
+    inicial_4: 'Inicial 4 años',
+    inicial_5: 'Inicial 5 años',
+    primaria_1: '1.º de Primaria',
+    primaria_2: '2.º de Primaria',
+    primaria_3: '3.º de Primaria'
+  },
+  skills: [
+    { id: 'I4-01', grade: 'inicial_4', block: 'A', title: 'Uno, pocos y muchos', context: 'Canasta de frutas', homeTip: 'Pongan 1 cuchara en un plato y muchas en otro, y pregunten ¿dónde hay muchas?' },
+    { id: 'I4-02', grade: 'inicial_4', block: 'B', title: 'Más, menos e igual', context: 'Platos de comida', homeTip: 'Comparen dos montones de tapitas sin contar y elijan dónde hay más.' },
+    { id: 'I4-03', grade: 'inicial_4', block: 'A', title: 'Clasificar por forma y color', context: 'Frutas y botones', homeTip: 'Separen botones o semillas por tamaño grande y pequeño.' },
+    { id: 'I4-04', grade: 'inicial_4', block: 'B', title: 'Ordenar de menor a mayor', context: 'Tres vasos de api', homeTip: 'Ordenen tres cucharas o zapatos de la familia del más chico al más grande.' },
+    { id: 'I4-05', grade: 'inicial_4', block: 'A', title: 'Recitar números hasta 5', context: 'Ronda y canción', homeTip: 'Canten contando del 1 al 5 dando pasos o palmadas.' },
+    { id: 'I4-06', grade: 'inicial_4', block: 'A', title: 'Toco y cuento hasta 5', context: 'Choclos y salteñas', homeTip: 'Cuenten hasta 5 tapitas tocándolas una por una con el dedo.' },
+    { id: 'I4-07', grade: 'inicial_4', block: 'A', title: '¿Cuántos hay? (hasta 5)', context: 'Juguetes en la caja', homeTip: 'Pongan 3 o 4 vasos en la mesa y pregunten: ¿cuántos hay en total?' },
+    { id: 'I4-08', grade: 'inicial_4', block: 'A', title: 'Numerales del 1 al 5', context: 'Números del micro', homeTip: 'Busquen los números 1, 2, 3, 4 y 5 en calendarios o puertas.' },
+    { id: 'I4-09', grade: 'inicial_4', block: 'D', title: 'Agrego uno, quito uno', context: 'Tiendita de juguete', homeTip: 'Tengan 3 mandarinas, agreguen 1 y cuenten cuántas quedan.' },
+    { id: 'I4-10', grade: 'inicial_4', block: 'B', title: 'Primero y último en la fila', context: 'Fila del recreo', homeTip: 'Formen una fila con juguetes y señalen cuál está primero y cuál último.' },
+    { id: 'I5-01', grade: 'inicial_5', block: 'A', title: 'Contar objetos hasta 10', context: 'Salteñas en bandeja', homeTip: 'Cuenten 10 granos de maíz o frijol uno por uno.' },
+    { id: 'I5-02', grade: 'inicial_5', block: 'A', title: '¿Cuántos hay? (hasta 10)', context: 'Puesto de feria', homeTip: 'Agrupen hasta 8 cucharas y digan el total sin volver a contar.' },
+    { id: 'I5-03', grade: 'inicial_5', block: 'A', title: 'Numerales del 0 al 10', context: 'Números de casa', homeTip: 'Escriban números del 0 al 10 en tierra o papel y reconózcanlos.' },
+    { id: 'I5-04', grade: 'inicial_5', block: 'B', title: 'Comparar cantidades hasta 10', context: 'Figuritas y tapitas', homeTip: 'Comparen dos grupos de hasta 10 objetos: ¿quién tiene más?' },
+    { id: 'I5-05', grade: 'inicial_5', block: 'B', title: 'Antes y después (hasta 10)', context: 'Uno más, uno menos', homeTip: 'Digan un número del 1 al 9 y pregunten cuál va antes y cuál después.' },
+    { id: 'I5-06', grade: 'inicial_5', block: 'A', title: 'Cuenta regresiva desde 10', context: 'Despegue de cohete', homeTip: 'Cuenten hacia atrás del 10 al 1 antes de saltar.' },
+    { id: 'I5-07', grade: 'inicial_5', block: 'B', title: 'Ordinales del 1.º al 5.º', context: 'Pisos y carreras', homeTip: 'Hagan una carrera de autitos y nombren del 1.º al 5.º lugar.' },
+    { id: 'I5-08', grade: 'inicial_5', block: 'D', title: 'Formar el 5 de dos maneras', context: 'Fichas de colores', homeTip: 'Muestren 5 dedos usando ambas manos de distintas formas (ej. 3 y 2).' },
+    { id: 'I5-09', grade: 'inicial_5', block: 'D', title: 'Juntar grupos hasta 10', context: 'Dos canastas de fruta', homeTip: 'Junten 4 tapitas y 3 tapitas, y descubran cuántas hay juntas.' },
+    { id: 'I5-10', grade: 'inicial_5', block: 'E', title: 'Quitar y ver cuántos quedan', context: 'Venta de empanadas', homeTip: 'Tengan 7 galletas, coman o guarden 2 y cuenten cuántas quedan.' },
+    { id: 'I5-11', grade: 'inicial_5', block: 'G', title: 'Monedas de Bs 1, 2 y 5', context: 'Tienda de barrio', homeTip: 'Reconozcan monedas reales de 1, 2 y 5 bolivianos.' },
+    { id: 'I5-12', grade: 'inicial_5', block: 'A', title: 'Estimar cantidades', context: 'Bolsa de papas', homeTip: 'Miren un puñado de frijoles, estimen cuántos hay y luego cuenten.' },
+    { id: 'I5-13', grade: 'inicial_5', block: 'H', title: 'Patrones de aguayo y colores', context: 'Tejido boliviano', homeTip: 'Armen una fila alternando cuchara-tenedor-cuchara-tenedor.' },
+    { id: 'P1-01', grade: 'primaria_1', block: 'A', title: 'Números hasta 20', context: 'Lista del curso', homeTip: 'Cuenten objetos del hogar hasta llegar a 20.' },
+    { id: 'P1-02', grade: 'primaria_1', block: 'A', title: 'Números hasta 50', context: 'Páginas del libro', homeTip: 'Busquen páginas específicas hasta el 50 en un cuaderno o libro.' },
+    { id: 'P1-03', grade: 'primaria_1', block: 'A', title: 'Números hasta 100', context: 'Monedas ahorradas', homeTip: 'Cuenten de 10 en 10 hasta 100 usando dedos o grupos de granos.' },
+    { id: 'P1-04', grade: 'primaria_1', block: 'B', title: 'Recta numérica hasta 20', context: 'Saltos de rana', homeTip: 'Dibujen una línea numerada y salten sumando o restando pasos.' },
+    { id: 'P1-05', grade: 'primaria_1', block: 'B', title: 'Comparar con <, > e =', context: 'Precios de feria', homeTip: 'Comparen dos precios menores a 100 usando mayor que y menor que.' },
+    { id: 'P1-06', grade: 'primaria_1', block: 'B', title: 'Ordenar números hasta 100', context: 'Edades de la familia', homeTip: 'Ordenen las edades de los miembros de la familia de menor a mayor.' },
+    { id: 'P1-07', grade: 'primaria_1', block: 'B', title: 'Antecesor y sucesor', context: 'Numeración de casas', homeTip: 'Digan un número hasta 99 y nombren el vecino anterior y posterior.' },
+    { id: 'P1-08', grade: 'primaria_1', block: 'H', title: 'Conteo de 2 en 2, 5 en 5 y 10 en 10', context: 'Monedas de Bs 5', homeTip: 'Cuenten pares de zapatos de 2 en 2.' },
+    { id: 'P1-09', grade: 'primaria_1', block: 'B', title: 'Ordinales del 1.º al 10.º', context: 'Carrera escolar', homeTip: 'Ordenen 10 objetos en fila y señalen el 4.º, 7.º y 10.º.' },
+    { id: 'P1-10', grade: 'primaria_1', block: 'C', title: 'Unidades y decenas', context: 'Paquetes de 10', homeTip: 'Armen atados de 10 palitos o lápices para formar decenas.' },
+    { id: 'P1-11', grade: 'primaria_1', block: 'C', title: 'Descomponer decenas y unidades', context: '34 = 3D + 4U', homeTip: 'Representen el número 25 con 2 monedas de Bs 10 y 5 de Bs 1.' },
+    { id: 'P1-12', grade: 'primaria_1', block: 'D', title: 'Suma de 1 dígito (hasta 10)', context: 'Dos canastas', homeTip: 'Practiquen sumas rápidas que den 10.' },
+    { id: 'P1-13', grade: 'primaria_1', block: 'D', title: 'Suma de 1 dígito (hasta 18)', context: 'Goles de fútbol', homeTip: 'Sumen puntos de dos juegos (ej. 8 + 5).' },
+    { id: 'P1-14', grade: 'primaria_1', block: 'E', title: 'Resta de 1 dígito', context: 'Plátanos vendidos', homeTip: 'Resuelvan restas mentales menores a 10 con objetos.' },
+    { id: 'P1-15', grade: 'primaria_1', block: 'D', title: 'Familias de operaciones', context: '3+4=7 y 7-4=3', homeTip: 'Con tres números (3, 4 y 7) armen dos sumas y dos restas.' },
+    { id: 'P1-16', grade: 'primaria_1', block: 'D', title: 'Suma de dos dígitos hasta 50', context: 'Pasajeros de micro', homeTip: 'Sumen 23 + 14 separando decenas y unidades.' },
+    { id: 'P1-17', grade: 'primaria_1', block: 'E', title: 'Resta de dos dígitos hasta 50', context: 'Entradas restantes', homeTip: 'Resten 38 - 15 sin llevar.' },
+    { id: 'P1-18', grade: 'primaria_1', block: 'D', title: 'Suma de dos dígitos hasta 100', context: 'Puestos de naranja', homeTip: 'Sumen precios de dos compras que no pasen de Bs 100.' },
+    { id: 'P1-19', grade: 'primaria_1', block: 'E', title: 'Resta de dos dígitos hasta 100', context: 'Vuelto de compra', homeTip: 'Calculen cuánto queda si tienen Bs 80 y gastan Bs 30.' },
+    { id: 'P1-20', grade: 'primaria_1', block: 'I', title: 'Problemas de juntar y quitar', context: 'Feria y tienda', homeTip: 'Inventen una historia corta de compra en la tienda del barrio.' },
+    { id: 'P1-21', grade: 'primaria_1', block: 'G', title: 'Sumar monedas hasta Bs 20', context: 'Refresco y salteña', homeTip: 'Combinen monedas y billetes de Bs 10 y Bs 20 para pagar.' },
     { id: 'P2-01', grade: 'primaria_2', block: 'A', title: 'Números hasta 200', context: 'Hojas de cuaderno', homeTip: 'Lean en voz alta números entre 100 y 200.' },
     { id: 'P2-02', grade: 'primaria_2', block: 'A', title: 'Números hasta 1.000', context: 'Población de pueblo', homeTip: 'Escriban y lean números de tres cifras como 350, 708 y 999.' },
     { id: 'P2-03', grade: 'primaria_2', block: 'C', title: 'Unidades, decenas y centenas', context: 'Sacos y bolsas', homeTip: 'Identifiquen cuántas centenas tiene el número 482.' },
@@ -59,7 +101,7 @@
     { id: 'P3-12', grade: 'primaria_3', block: 'F', title: 'División como reparto equitativo', context: 'Repartir frutas', homeTip: 'Repartan 18 mandarinas entre 3 personas en partes iguales.' },
     { id: 'P3-13', grade: 'primaria_3', block: 'F', title: 'División exacta entre un dígito', context: 'Formar equipos', homeTip: 'Dividan 24 estudiantes en 4 equipos iguales.' },
     { id: 'P3-14', grade: 'primaria_3', block: 'F', title: 'Relación multiplicación y división', context: 'Familias inversas', homeTip: 'Si 6 × 4 = 24, ¿cuánto es 24 ÷ 6?' },
-    { id: 'P3-15', grade: 'primaria_3', block: 'G', title: 'Presupuesto y cambio hasta Bs 1.000', context: 'Compras familiares', homeTip: 'Armen una lista de compras con un presupuesto de Bs 500.' },
-    { id: 'P3-16', grade: 'primaria_3', block: 'I', title: 'Problemas de la vida comunitaria', context: 'Feria, cosecha y transporte', homeTip: 'Resuelvan un problema combinando multiplicación y suma.' }
-  ]
+{ id: 'P3-15', grade: 'primaria_3', block: 'G', title: 'Presupuesto y cambio hasta Bs 1.000', context: 'Compras familiares', homeTip: 'Armen una lista de compras con un presupuesto de Bs 500.' },
+{ id: 'P3-16', grade: 'primaria_3', block: 'I', title: 'Problemas de la vida comunitaria', context: 'Feria, cosecha y transporte', homeTip: 'Resuelvan un problema combinando multiplicación y suma.' }
+]
 };
