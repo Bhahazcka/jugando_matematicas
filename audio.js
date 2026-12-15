@@ -55,8 +55,8 @@ const AudioEngine = (() => {
     u.pitch = 1.08;
     u.volume = 1.0;
     synth.speak(u);
+    synth.resume();
   }
-
   function playNote(index = 0) {
     if (!soundEnabled) return;
     initContext();
