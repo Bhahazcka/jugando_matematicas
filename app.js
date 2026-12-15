@@ -374,7 +374,8 @@ const App = (() => {
     loadState(); renderDepartments(); selectGrade(state.grade);
     if (state.deptId) selectDepartment(state.deptId);
     const sBtn = document.getElementById('btn-sound-toggle');
-    if (sBtn) sBtn.onclick = () => { if (window.AudioEngine && AudioEngine.toggleSound) sBtn.textContent = AudioEngine.toggleSound() ? '🔊' : '🔇'; };
+    if (sBtn) sBtn.onclick = () => { if (typeof AudioEngine !== 'undefined') sBtn.textContent = AudioEngine.toggleSound() ? '🔊' : '🔇'; };
+
     const aBtn = document.getElementById('btn-adult-zone');
     if (aBtn) aBtn.onclick = () => { switchAdminRole('familia'); switchView('view-admin'); };
   }
