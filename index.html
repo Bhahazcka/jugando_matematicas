@@ -1,59 +1,115 @@
-  function switchAdminRole(role) {
-    document.querySelectorAll('.role-tab').forEach((t) => t.classList.toggle('active', t.dataset.role === role));
-    const container = document.getElementById('admin-content');
-    const dept = TECHREP_DATA.departments.find((d) => d.id === state.deptId) || TECHREP_DATA.departments[0];
-    const masteredCount = Object.values(state.progress).filter((p) => p.levelIndex >= 3).length;
-    if (role === 'familia') {
-      const sampleSkill = TECHREP_DATA.skills.find((s) => s.grade === state.grade) || TECHREP_DATA.skills[0];
-      container.innerHTML = '<h3>Resumen Semanal de ' + state.nickname + '</h3><p style="color:#52667A;margin-top:4px;">Departamento: ' + dept.name + '</p><div class="stat-cards"><div class="stat-box"><strong>' + state.sessionMinutes + ' min</strong><span>Tiempo (Meta: 30 min)</span></div><div class="stat-box"><strong>' + masteredCount + ' / 78</strong><span>Habilidades logradas</span></div><div class="stat-box"><strong>' + state.accompaniedSessions + '</strong><span>Sesiones acompañadas</span></div></div><div style="background:#FFF9E6;padding:14px;border-radius:16px;margin:12px 0;"><strong>🏠 Reto Familiar Solidario:</strong><p style="margin-top:6px;">' + sampleSkill.homeTip + '</p></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="primary-cta" onclick="App.completeFamilyChallenge()">✅ Marcar Reto Familiar (+1)</button><button class="back-btn" onclick="App.shareWhatsAppSummary()">📲 Enviar por WhatsApp</button></div><p style="margin-top:10px;font-size:0.85rem;color:#52667A;">Retos familiares completados: <strong>' + state.familyChallengesCompleted + '</strong></p>';
-    } else if (role === 'maestro') {
-      const rows = TECHREP_DATA.skills.filter((s) => s.grade === state.grade).map((s) => {
-        const p = state.progress[s.id] || { levelIndex: 0 };
-        const lvl = TECHREP_DATA.masteryLevels[p.levelIndex];
-        return '<div style="padding:10px 0;border-bottom:1px solid #DCE6F0;display:flex;justify-content:space-between;"><span><strong>' + s.id + '</strong> · ' + s.title + '</span><span>' + lvl.icon + ' ' + lvl.label + '</span></div>';
-      }).join('');
-      container.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;"><div><h3>Matriz — ' + TECHREP_DATA.grades[state.grade] + '</h3><p style="color:#52667A;">Cero digitación · Offline</p></div><button class="primary-cta" onclick="App.exportCSV()">📥 Descargar CSV</button></div>' + rows;
-    } else {
-      container.innerHTML = '<h3>Tablero Agregado de Unidad Educativa</h3><div class="stat-cards"><div class="stat-box"><strong>' + (state.sessionMinutes >= 30 ? '🟢 Óptima' : '🟡 En curso') + '</strong><span>Dosis semanal</span></div><div class="stat-box"><strong>' + Object.keys(state.progress).length + '</strong><span>Habilidades activadas</span></div><div class="stat-box"><strong>100%</strong><span>Operación Offline</span></div></div>';
-    }
-  }
-  function completeFamilyChallenge() { state.familyChallengesCompleted += 1; saveState(); AudioEngine.playCelebration(); launchConfetti(); switchAdminRole('familia'); }
-  function shareWhatsAppSummary() {
-    const masteredCount = Object.values(state.progress).filter((p) => p.levelIndex >= 3).length;
-    const msg = 'Esta semana ' + state.nickname + ' practicó ' + state.sessionMinutes + ' min en Jugando a las matemáticas (TechRep SRL) y logró ' + masteredCount + ' habilidades.';
-    window.open('https://wa.me' + encodeURIComponent(msg), '_blank', 'noopener');
-  }
-  function exportCSV() {
-    let csv = 'Apodo,Grado,Codigo,Habilidad,Nivel\n';
-    TECHREP_DATA.skills.forEach((s) => { const p = state.progress[s.id] || { levelIndex: 0 }; csv += state.nickname + ',' + TECHREP_DATA.grades[s.grade] + ',' + s.id + ',"' + s.title + '",' + TECHREP_DATA.masteryLevels[p.levelIndex].label + '\n'; });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    link.download = 'reporte_matematicas_' + state.nickname + '.csv';
-    link.click();
-  }
-  function launchConfetti() {
-    const canvas = document.getElementById('confetti-canvas');
-    const ctx = canvas.getContext('2d');
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-    const colors = ['#EF476F', '#FFD166', '#06D6A0', '#0F4C81'];
-    const particles = Array.from({ length: 70 }, () => ({ x: Math.random() * canvas.width, y: Math.random() * canvas.height - canvas.height, r: Math.random() * 7 + 4, d: Math.random() * 4 + 2, color: colors[Math.floor(Math.random() * colors.length)] }));
-    let frame = 0;
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      particles.forEach((p) => { ctx.beginPath(); ctx.fillStyle = p.color; ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); p.y += p.d; });
-      if (++frame < 100) requestAnimationFrame(draw);
-      else ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
-    draw();
-  }
-  function init() {
-    loadState();
-    registerServiceWorker();
-    renderDepartments();
-    document.getElementById('btn-sound-toggle').onclick = (e) => { e.target.textContent = AudioEngine.toggleSound() ? '🔊' : '🔇'; };
-    document.getElementById('btn-adult-zone').onclick = () => { switchView('view-admin'); switchAdminRole('familia'); };
-  }
-  document.addEventListener('DOMContentLoaded', init);
-  return { goHome, selectGrade, speakWelcome, requestAdultLock, closeLockModal, speakAdultTip, repeatQuestion, exitGame, switchAdminRole, completeFamilyChallenge, shareWhatsAppSummary, exportCSV };
-})();
+  <!DOCTYPE html>
+<html lang="es-BO">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jugando a las matemáticas | TechRep SRL</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+  <header class="topbar">
+    <div class="brand-area" onclick="App.goHome()">
+      <div class="brand-badge">123</div>
+      <div>
+        <span class="brand-title">Jugando a las matemáticas</span>
+        <span id="offline-pill" class="status-pill online">● Listo Offline</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-sound-toggle" class="icon-btn">🔊</button>
+      <button id="btn-adult-zone" class="adult-btn">🔒 Adultos</button>
+    </div>
+  </header>
+
+  <main id="app-container" class="main-shell">
+    <section id="view-welcome" class="view active">
+      <div class="hero-card">
+        <div class="voice-banner">
+          <button class="speak-btn pulse" onclick="App.speakWelcome()">🗣️ Escuchar</button>
+          <p class="hero-subtitle">¡Elige tu departamento y a tu amigo guía para empezar!</p>
+        </div>
+        <div class="grade-selector">
+          <button class="grade-chip active" data-grade="inicial_4" onclick="App.selectGrade('inicial_4')">🧸 Inicial 4</button>
+          <button class="grade-chip" data-grade="inicial_5" onclick="App.selectGrade('inicial_5')">🎈 Inicial 5</button>
+          <button class="grade-chip" data-grade="primaria_1" onclick="App.selectGrade('primaria_1')">✏️ 1.º Prim</button>
+          <button class="grade-chip" data-grade="primaria_2" onclick="App.selectGrade('primaria_2')">📘 2.º Prim</button>
+          <button class="grade-chip" data-grade="primaria_3" onclick="App.selectGrade('primaria_3')">🚀 3.º Prim</button>
+        </div>
+        <div id="departments-grid" class="departments-grid"></div>
+        <div id="selected-guide-bar" class="guide-launch-bar hidden">
+          <div class="guide-info">
+            <span id="guide-avatar-big" class="guide-emoji">🦙</span>
+            <div>
+              <strong id="guide-name-label">Camila de La Paz</strong>
+              <p id="guide-phrase-label">¡Vamos a jugar!</p>
+            </div>
+          </div>
+          <div class="nickname-box">
+            <input type="text" id="child-nickname" maxlength="16" placeholder="Apodo del niño (ej. Santi)" />
+            <button class="primary-cta" onclick="App.requestAdultLock()">▶️ ¡A Jugar!</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-map" class="view">
+      <div class="map-header">
+        <div class="player-pill">
+          <span id="hud-guide-icon">🦙</span>
+          <div><strong id="hud-player-name">Santi</strong><small id="hud-grade-label">Inicial 4 · La Paz</small></div>
+        </div>
+        <div class="tricolor-bar"><span class="tri-red"></span><span class="tri-yellow"></span><span class="tri-green"></span><strong id="hud-stars-count">0 / 78 ⭐</strong></div>
+      </div>
+      <div class="adult-tip-card">
+        <button class="speak-mini" onclick="App.speakAdultTip()">🔊 Guía Adulto</button>
+        <p id="adult-tip-text">Deje que su niña o niño toque la pantalla sin darle la respuesta.</p>
+      </div>
+      <div id="skills-path-list" class="skills-grid"></div>
+    </section>
+
+    <section id="view-game" class="view">
+      <div class="game-hud">
+        <button class="back-btn" onclick="App.exitGame()">⬅️ Salir</button>
+        <div class="progress-track"><div id="game-progress-fill" class="progress-fill" style="width: 0%;"></div></div>
+        <button class="speak-btn" onclick="App.repeatQuestion()">🔊 Repetir</button>
+      </div>
+      <div class="game-stage">
+        <div class="guide-bubble">
+          <span id="stage-guide-avatar" class="stage-avatar">🦙</span>
+          <div class="bubble-text"><span id="stage-skill-code" class="skill-tag">I4-01</span><h2 id="stage-question-text">Toca el cesto</h2></div>
+        </div>
+        <div id="interactive-board" class="interactive-board"></div>
+        <div id="feedback-banner" class="feedback-banner hidden"><span id="feedback-icon">🌟</span><p id="feedback-message">¡Bien!</p></div>
+      </div>
+    </section>
+
+    <section id="view-admin" class="view">
+      <div class="admin-header"><h2>Centro de Control — TechRep Core</h2><button class="back-btn" onclick="App.goHome()">⬅️ Volver</button></div>
+      <div class="role-tabs">
+        <button class="role-tab active" data-role="familia" onclick="App.switchAdminRole('familia')">👨‍👩‍👧 Familia</button>
+        <button class="role-tab" data-role="maestro" onclick="App.switchAdminRole('maestro')">👩‍🏫 Maestro</button>
+        <button class="role-tab" data-role="director" onclick="App.switchAdminRole('director')">🏫 Director</button>
+      </div>
+      <div id="admin-content" class="admin-panel-body"></div>
+    </section>
+  </main>
+
+  <div id="adult-lock-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-icon">🤝</div>
+      <h3>Acompañamiento Familiar</h3>
+      <p>Confirma que un adulto acompañará esta sesión.</p>
+      <div class="lock-challenge"><span id="lock-math-prompt">Toca el número <strong>7</strong>:</span><div id="lock-options" class="lock-options"></div></div>
+      <button class="text-btn" onclick="App.closeLockModal()">Cancelar</button>
+    </div>
+  </div>
+
+  <footer class="app-footer"><p>Copyright 2027. By TechRep SRL. All rights reserved.</p></footer>
+  <script src="./data.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
+
