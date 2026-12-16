@@ -109,6 +109,10 @@
   </div>
 
   <footer class="app-footer"><p>Copyright 2027. By TechRep SRL. All rights reserved.</p></footer>
+    <script>
+    document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+    document.addEventListener('touchmove', function (e) { if (e.scale !== 1) { e.preventDefault(); } }, { passive: false });
+  </script>
   <script src="./data.js"></script>
   <script src="./audio.js"></script>
   <script src="./analytics.js"></script>
