@@ -1,8 +1,8 @@
 :root { --primary: #0F4C81; --primary-dark: #093154; --accent-yellow: #FFD166; --accent-green: #06D6A0; --accent-red: #EF476F; --bg-page: #F0F6FA; --bg-card: #FFFFFF; --text-main: #1A2B3C; --text-muted: #52667A; --border-soft: #DCE6F0; --radius-lg: 24px; --radius-md: 16px; --shadow-soft: 0 10px 25px rgba(15, 76, 129, 0.10); --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 16px); --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px); }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; touch-action: manipulation; }
-html { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--primary); }
-body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg-page); color: var(--text-main); width: 100%; height: 100dvh; max-width: 100vw; display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none; position: fixed; inset: 0; -webkit-user-select: none; user-select: none; }
-input { -webkit-user-select: text; user-select: text; }
+html { width: 100%; height: -webkit-fill-available; overflow: hidden; background: var(--primary); }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg-page); color: var(--text-main); width: 100vw; height: 100dvh; min-height: -webkit-fill-available; display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+input { -webkit-user-select: text; user-select: text; font-size: 16px !important; }
 #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 999; }
 .topbar { background: var(--primary); color: #fff; padding: calc(10px + var(--safe-top)) calc(16px + var(--safe-right)) 10px calc(16px + var(--safe-left)); display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); flex-shrink: 0; z-index: 50; }
 .brand-area { display: flex; align-items: center; gap: 10px; cursor: pointer; }
